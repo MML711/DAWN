@@ -26,7 +26,7 @@ router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
       {
         $set: req.body,
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     res.status(200).json(updatedCart);
   } catch (err) {

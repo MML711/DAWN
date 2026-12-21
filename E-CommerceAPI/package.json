@@ -11,7 +11,7 @@
   "author": "MML711",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -19,7 +19,7 @@
     "dotenv": "^16.0.3",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.0",
-    "mongoose": "^7.0.3",
+    "mongoose": "^9.13.6",
     "stripe": "^11.16.0"
   }
 }
