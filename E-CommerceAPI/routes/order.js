@@ -4,6 +4,7 @@ const {
   verifyTokenAndAuthorization,
   verifyTokenAndAdmin,
 } = require("../middleware/verify");
+const { sendError } = require("../middleware/errors");
 const Order = require("../models/Order");
 
 //CREATE
@@ -12,9 +13,9 @@ router.post("/", verifyToken, async (req, res) => {
 
   try {
     const savedOrder = await newOrder.save();
-    res.status(200).json(savedOrder);
+    res.status(201).json(savedOrder);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -26,21 +27,23 @@ router.put("/:id", verifyTokenAndAdmin, async (req, res) => {
       {
         $set: req.body,
       },
-      { returnDocument: "after" }
+      { returnDocument: "after", runValidators: true }
     );
+    if (!updatedOrder) return res.status(404).json({ message: "Order not found." });
     res.status(200).json(updatedOrder);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
 //DELETE
 router.delete("/:id", verifyTokenAndAdmin, async (req, res) => {
   try {
-    await Order.findByIdAndDelete(req.params.id);
-    res.status(200).json("Order has been deleted...");
+    const deleted = await Order.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Order not found." });
+    res.status(200).json({ message: "Order deleted." });
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -50,7 +53,7 @@ router.get("/find/:userId", verifyTokenAndAuthorization, async (req, res) => {
     const orders = await Order.find({ userId: req.params.userId });
     res.status(200).json(orders);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -60,7 +63,7 @@ router.get("/", verifyTokenAndAdmin, async (req, res) => {
     const orders = await Order.find();
     res.status(200).json(orders);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -77,7 +80,7 @@ router.get("/income", verifyTokenAndAdmin, async (req, res) => {
         $match: {
           createdAt: { $gte: previousMonth },
           ...(productId && {
-            products: { $elemMatch: { productId } },
+            products: { $elemMatch: { productId: String(productId) } },
           }),
         },
       },
@@ -96,7 +99,7 @@ router.get("/income", verifyTokenAndAdmin, async (req, res) => {
     ]);
     res.status(200).json(income);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 

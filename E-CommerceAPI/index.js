@@ -9,6 +9,7 @@ const orderRoute = require("./routes/order");
 const cartRoute = require("./routes/cart");
 const stripeRoute = require("./routes/stripe");
 const cors = require("cors");
+const { notFound, errorHandler } = require("./middleware/errors");
 
 dotenv.config();
 
@@ -27,6 +28,8 @@ app.use("/api/products", productRoute);
 app.use("/api/carts", cartRoute);
 app.use("/api/orders", orderRoute);
 app.use("/api/checkout", stripeRoute);
+app.use("/api", notFound);
+app.use(errorHandler);
 
 app.listen(process.env.PORT || 5000, () => {
   console.log("Backend server is running!");

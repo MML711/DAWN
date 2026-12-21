@@ -4,6 +4,7 @@ const {
   verifyTokenAndAuthorization,
   verifyTokenAndAdmin,
 } = require("../middleware/verify");
+const { sendError } = require("../middleware/errors");
 const Cart = require("../models/Cart");
 
 //CREATE
@@ -12,9 +13,9 @@ router.post("/", verifyToken, async (req, res) => {
 
   try {
     const savedCart = await newCart.save();
-    res.status(200).json(savedCart);
+    res.status(201).json(savedCart);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -26,21 +27,23 @@ router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
       {
         $set: req.body,
       },
-      { returnDocument: "after" }
+      { returnDocument: "after", runValidators: true }
     );
+    if (!updatedCart) return res.status(404).json({ message: "Cart not found." });
     res.status(200).json(updatedCart);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
 //DELETE
 router.delete("/:id", verifyTokenAndAuthorization, async (req, res) => {
   try {
-    await Cart.findByIdAndDelete(req.params.id);
-    res.status(200).json("Cart has been deleted...");
+    const deleted = await Cart.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Cart not found." });
+    res.status(200).json({ message: "Cart deleted." });
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -50,7 +53,7 @@ router.get("/find/:userId", verifyTokenAndAuthorization, async (req, res) => {
     const cart = await Cart.findOne({ userId: req.params.userId });
     res.status(200).json(cart);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
@@ -60,7 +63,7 @@ router.get("/", verifyTokenAndAdmin, async (req, res) => {
     const carts = await Cart.find();
     res.status(200).json(carts);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 });
 
