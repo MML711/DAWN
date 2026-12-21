@@ -6,7 +6,8 @@ const UserSchema = new mongoose.Schema(
     lastname: {type: String, required: true},
     username: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
+    // Not loaded unless a query asks for it with .select("+password").
+    password: { type: String, required: true, select: false },
     isAdmin: {
       type: Boolean,
       default: false,
@@ -15,5 +16,13 @@ const UserSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Never send a password hash in a response, even from a document that loaded it.
+UserSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    delete ret.password;
+    return ret;
+  },
+});
 
 module.exports = mongoose.model("User", UserSchema);
