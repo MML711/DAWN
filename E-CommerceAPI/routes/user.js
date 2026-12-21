@@ -6,11 +6,28 @@ const {
 const User = require("../models/User");
 const CryptoJS = require("crypto-js");
 
+// Fields anyone may change on their own account. isAdmin is not one of them.
+const EDITABLE_FIELDS = ["firstname", "lastname", "username", "email", "password", "img"];
+
 //UPDATE
 router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
-  if (req.body.password) {
-    req.body.password = CryptoJS.AES.encrypt(
-      req.body.password,
+  const changes = {};
+  for (const field of EDITABLE_FIELDS) {
+    if (req.body[field] !== undefined) changes[field] = req.body[field];
+  }
+  // Only an admin can grant or remove admin rights, and never on their own
+  // account (so nobody promotes themselves or locks themselves out).
+  if (
+    req.user.isAdmin &&
+    req.user.id !== req.params.id &&
+    typeof req.body.isAdmin === "boolean"
+  ) {
+    changes.isAdmin = req.body.isAdmin;
+  }
+
+  if (changes.password) {
+    changes.password = CryptoJS.AES.encrypt(
+      changes.password,
       process.env.PASS_SEC
     ).toString();
   }
@@ -19,7 +36,7 @@ router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
     const updatedUser = await User.findByIdAndUpdate(
       req.params.id,
       {
-        $set: req.body,
+        $set: changes,
       },
       { returnDocument: "after" }
     );
