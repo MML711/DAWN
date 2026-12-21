@@ -19,7 +19,16 @@ mongoose
     console.log(err);
   });
 
-app.use(cors());
+// Browsers may call the API only from the store and the admin, listed in
+// CLIENT_URLS (comma-separated, no trailing slash). Unset means no site may.
+const clientUrls = (process.env.CLIENT_URLS || "")
+  .split(",")
+  .map((url) => url.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+if (clientUrls.length === 0) {
+  console.warn("CLIENT_URLS is not set: browsers will not be able to call the API.");
+}
+app.use(cors({ origin: clientUrls, methods: ["GET", "POST", "PUT", "DELETE"] }));
 app.use(express.json());
 app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
