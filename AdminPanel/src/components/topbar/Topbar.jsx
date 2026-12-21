@@ -2,9 +2,12 @@ import React from "react";
 import styles from "./topbar.module.css";
 import { NotificationsNone, Language, Settings } from "@material-ui/icons";
 import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { logout } from "../../redux/userRedux";
 
 const Topbar = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   return (
     <div className={styles.topbar}>
       <div className={styles.topbarWrapper}>
@@ -15,7 +18,7 @@ const Topbar = () => {
           <button
             className={styles.logoutButton}
             onClick={() => {
-              localStorage.removeItem("persist:root");
+              dispatch(logout());
               navigate("/login");
             }}
           >
