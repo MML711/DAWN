@@ -3,17 +3,24 @@ import styles from "./product.module.css";
 import { Link, useLocation } from "react-router-dom";
 import Chart from "../../components/chart/Chart";
 import { Publish } from "@material-ui/icons";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { userRequest } from "../../requestMethods";
+import { getProducts } from "../../redux/apiCalls";
 
 const Product = () => {
   const location = useLocation();
   const productId = location.pathname.split("/")[2];
   const [pStats, setPStats] = useState([]);
+  const dispatch = useDispatch();
 
   const product = useSelector((state) =>
     state.product.products.find((product) => product._id === productId)
   );
+
+  // Opened directly or after a reload, the product list is not loaded yet.
+  useEffect(() => {
+    if (!product) getProducts(dispatch);
+  }, [product, dispatch]);
 
   const MONTHS = useMemo(
     () => [
@@ -52,6 +59,8 @@ const Product = () => {
     };
     getStats();
   }, [productId, MONTHS]);
+
+  if (!product) return <div className={styles.product}>Loading…</div>;
 
   return (
     <div className={styles.product}>

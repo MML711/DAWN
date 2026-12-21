@@ -11,24 +11,27 @@ import Product from "./pages/Product/Product";
 import NewProduct from "./pages/newProduct/NewProduct";
 import Login from "./pages/login/Login";
 import { Fragment } from "react";
+import { useSelector } from "react-redux";
 
 const App = () => {
-  const admin =
-    localStorage.getItem("persist:root") &&
-    JSON.parse(JSON.parse(localStorage.getItem("persist:root")).user)
-      ?.currentUser?.isAdmin;
+  // From the Redux store, so the pages switch as soon as an admin signs in
+  // or out, without a reload.
+  const admin = useSelector((state) => state.user.currentUser?.isAdmin);
 
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<Login />} />
         <Route
-              exact
-              path="/"
-              element={admin ? <WrappingComponent WrappedComponent={<Home />} /> : <Navigate to="/login" replace /> }
-            />
+          path="/login"
+          element={admin ? <Navigate to="/" replace /> : <Login />}
+        />
+        {!admin && <Route path="*" element={<Navigate to="/login" replace />} />}
         {admin && (
           <Fragment>
+            <Route
+              path="/"
+              element={<WrappingComponent WrappedComponent={<Home />} />}
+            />
             <Route
               path="/users"
               element={<WrappingComponent WrappedComponent={<UserList />} />}
@@ -53,6 +56,7 @@ const App = () => {
               path="/newproduct"
               element={<WrappingComponent WrappedComponent={<NewProduct />} />}
             />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Fragment>
         )}
       </Routes>
