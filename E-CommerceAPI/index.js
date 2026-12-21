@@ -1,7 +1,8 @@
+// Load .env first: some modules below read their settings as soon as they load.
+require("dotenv").config();
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const dotenv = require("dotenv");
 const authRoute = require("./routes/auth");
 const userRoute = require("./routes/user");
 const productRoute = require("./routes/product");
@@ -10,8 +11,6 @@ const cartRoute = require("./routes/cart");
 const stripeRoute = require("./routes/stripe");
 const cors = require("cors");
 const { notFound, errorHandler } = require("./middleware/errors");
-
-dotenv.config();
 
 mongoose
   .connect(process.env.MONGO_URL)
