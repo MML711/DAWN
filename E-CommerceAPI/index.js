@@ -19,6 +19,14 @@ mongoose
     console.log(err);
   });
 
+// Behind a hosting provider's proxy (Render, for one), TRUST_PROXY=1 tells
+// Express to take the visitor's address from the proxy's X-Forwarded-For
+// header, so the sign-in limits count each visitor separately. Unset, Express
+// trusts no proxy, so a visitor can't fake that header.
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
 // Browsers may call the API only from the store and the admin, listed in
 // CLIENT_URLS (comma-separated, no trailing slash). Unset means no site may.
 const clientUrls = (process.env.CLIENT_URLS || "")

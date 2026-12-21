@@ -2,6 +2,7 @@ const router = require("express").Router();
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const { sendError } = require("../middleware/errors");
+const { loginLimits } = require("../middleware/rateLimits");
 const {
   hashPassword,
   isBcryptHash,
@@ -38,7 +39,7 @@ router.post("/register", async (req, res) => {
 });
 
 //LOGIN
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimits, async (req, res) => {
   // Only plain strings: an object such as { "$ne": null } would otherwise
   // become a database query operator.
   if (!isText(req.body.username) || !isText(req.body.password)) {
