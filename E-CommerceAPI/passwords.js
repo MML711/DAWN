@@ -8,6 +8,11 @@ const hashPassword = (plain) => bcrypt.hash(plain, ROUNDS);
 
 const isBcryptHash = (stored) => /^\$2[aby]\$/.test(stored || "");
 
+// A real hash of a random string. Sign-in checks against it when the username
+// does not exist, so a failed sign-in takes the same time either way and the
+// response time does not reveal which usernames are registered.
+const DUMMY_HASH = bcrypt.hashSync(require("crypto").randomBytes(16).toString("hex"), ROUNDS);
+
 // Checks a sign-in attempt against the stored password.
 // Accounts created before the move to bcrypt still hold an AES-encrypted
 // password (reversible with PASS_SEC). Those are checked the old way, and
@@ -25,4 +30,4 @@ const checkPassword = async (plain, stored) => {
   }
 };
 
-module.exports = { hashPassword, isBcryptHash, checkPassword };
+module.exports = { hashPassword, isBcryptHash, checkPassword, DUMMY_HASH };

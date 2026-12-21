@@ -2,7 +2,16 @@ const router = require("express").Router();
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const { sendError } = require("../middleware/errors");
-const { hashPassword, isBcryptHash, checkPassword } = require("../passwords");
+const {
+  hashPassword,
+  isBcryptHash,
+  checkPassword,
+  DUMMY_HASH,
+} = require("../passwords");
+
+// The same answer whether the username or the password is wrong, so the
+// sign-in form cannot be used to find out which usernames exist.
+const SIGN_IN_FAILED = { message: "Wrong username or password." };
 
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 
@@ -43,10 +52,13 @@ router.post("/login", async (req, res) => {
       username: req.body.username,
     }).select("+password");
 
-    if (!user) return res.status(401).json({ message: "Wrong User Name" });
+    if (!user) {
+      await checkPassword(req.body.password, DUMMY_HASH);
+      return res.status(401).json(SIGN_IN_FAILED);
+    }
 
     if (!(await checkPassword(req.body.password, user.password))) {
-      return res.status(401).json({ message: "Wrong Password" });
+      return res.status(401).json(SIGN_IN_FAILED);
     }
 
     // An account from before bcrypt: now that we know the password, store
