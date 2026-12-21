@@ -1,8 +1,8 @@
 const router = require("express").Router();
 const User = require("../models/User");
-const CryptoJS = require("crypto-js");
 const jwt = require("jsonwebtoken");
 const { sendError } = require("../middleware/errors");
+const { hashPassword, isBcryptHash, checkPassword } = require("../passwords");
 
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 
@@ -12,18 +12,15 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({ message: "password is required." });
   }
 
-  const newUser = new User({
-    firstname: req.body.firstname,
-    lastname: req.body.lastname,
-    username: req.body.username,
-    email: req.body.email,
-    password: CryptoJS.AES.encrypt(
-      req.body.password,
-      process.env.PASS_SEC
-    ).toString(),
-  });
-
   try {
+    const newUser = new User({
+      firstname: req.body.firstname,
+      lastname: req.body.lastname,
+      username: req.body.username,
+      email: req.body.email,
+      password: await hashPassword(req.body.password),
+    });
+
     const savedUser = await newUser.save();
     res.status(201).json(savedUser);
   } catch (err) {
@@ -48,17 +45,17 @@ router.post("/login", async (req, res) => {
 
     if (!user) return res.status(401).json({ message: "Wrong User Name" });
 
-    const hashedPassword = CryptoJS.AES.decrypt(
-      user.password,
-      process.env.PASS_SEC
-    );
-
-    const originalPassword = hashedPassword.toString(CryptoJS.enc.Utf8);
-
-    const inputPassword = req.body.password;
-
-    if (originalPassword !== inputPassword) {
+    if (!(await checkPassword(req.body.password, user.password))) {
       return res.status(401).json({ message: "Wrong Password" });
+    }
+
+    // An account from before bcrypt: now that we know the password, store
+    // it as a bcrypt hash instead of the old reversible encryption.
+    if (!isBcryptHash(user.password)) {
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { password: await hashPassword(req.body.password) } }
+      );
     }
 
     const accessToken = jwt.sign(

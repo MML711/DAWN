@@ -5,7 +5,7 @@ const {
 } = require("../middleware/verify");
 const { sendError } = require("../middleware/errors");
 const User = require("../models/User");
-const CryptoJS = require("crypto-js");
+const { hashPassword } = require("../passwords");
 
 // Fields anyone may change on their own account. isAdmin is not one of them.
 const EDITABLE_FIELDS = ["firstname", "lastname", "username", "email", "password", "img"];
@@ -26,11 +26,11 @@ router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
     changes.isAdmin = req.body.isAdmin;
   }
 
-  if (changes.password) {
-    changes.password = CryptoJS.AES.encrypt(
-      changes.password,
-      process.env.PASS_SEC
-    ).toString();
+  if (changes.password !== undefined) {
+    if (typeof changes.password !== "string" || changes.password.trim() === "") {
+      return res.status(400).json({ message: "password cannot be empty." });
+    }
+    changes.password = await hashPassword(changes.password);
   }
 
   try {
