@@ -20,7 +20,9 @@ const verifyToken = (req, res, next) => {
 
 const verifyTokenAndAuthorization = (req, res, next) => {
   verifyToken(req, res, () => {
-    if (req.user.id === req.params.id || req.user.isAdmin) {
+    // The account the URL is about: /:id on users, /find/:userId on orders and carts.
+    const accountId = req.params.userId ?? req.params.id;
+    if (req.user.id === accountId || req.user.isAdmin) {
       next();
     } else {
       res.status(403).json({ message: "You do not have permission to do that." });

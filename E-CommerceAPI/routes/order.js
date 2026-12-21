@@ -9,7 +9,14 @@ const Order = require("../models/Order");
 
 //CREATE
 router.post("/", verifyToken, async (req, res) => {
-  const newOrder = new Order(req.body);
+  // The order belongs to whoever is signed in, whatever the body says, and
+  // starts as pending: customers cannot set their own order's status.
+  const newOrder = new Order({
+    userId: req.user.id,
+    products: req.body.products,
+    amount: req.body.amount,
+    address: req.body.address,
+  });
 
   try {
     const savedOrder = await newOrder.save();

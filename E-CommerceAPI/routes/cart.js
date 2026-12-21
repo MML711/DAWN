@@ -7,9 +7,25 @@ const {
 const { sendError } = require("../middleware/errors");
 const Cart = require("../models/Cart");
 
+// Loads the cart in the URL and checks it belongs to the signed-in user
+// (or that they are an admin). Sends the error response and returns null if not.
+const findOwnCart = async (req, res) => {
+  const cart = await Cart.findById(req.params.id);
+  if (!cart) {
+    res.status(404).json({ message: "Cart not found." });
+    return null;
+  }
+  if (cart.userId !== req.user.id && !req.user.isAdmin) {
+    res.status(403).json({ message: "You do not have permission to do that." });
+    return null;
+  }
+  return cart;
+};
+
 //CREATE
 router.post("/", verifyToken, async (req, res) => {
-  const newCart = new Cart(req.body);
+  // The cart belongs to whoever is signed in, whatever the body says.
+  const newCart = new Cart({ userId: req.user.id, products: req.body.products });
 
   try {
     const savedCart = await newCart.save();
@@ -20,27 +36,23 @@ router.post("/", verifyToken, async (req, res) => {
 });
 
 //UPDATE
-router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
+router.put("/:id", verifyToken, async (req, res) => {
   try {
-    const updatedCart = await Cart.findByIdAndUpdate(
-      req.params.id,
-      {
-        $set: req.body,
-      },
-      { returnDocument: "after", runValidators: true }
-    );
-    if (!updatedCart) return res.status(404).json({ message: "Cart not found." });
-    res.status(200).json(updatedCart);
+    const cart = await findOwnCart(req, res);
+    if (!cart) return;
+    cart.products = req.body.products;
+    res.status(200).json(await cart.save());
   } catch (err) {
     sendError(res, err);
   }
 });
 
 //DELETE
-router.delete("/:id", verifyTokenAndAuthorization, async (req, res) => {
+router.delete("/:id", verifyToken, async (req, res) => {
   try {
-    const deleted = await Cart.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: "Cart not found." });
+    const cart = await findOwnCart(req, res);
+    if (!cart) return;
+    await cart.deleteOne();
     res.status(200).json({ message: "Cart deleted." });
   } catch (err) {
     sendError(res, err);
