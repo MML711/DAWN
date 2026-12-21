@@ -4,6 +4,7 @@ const {
   verifyTokenAndAdmin,
 } = require("../middleware/verify");
 const User = require("../models/User");
+const CryptoJS = require("crypto-js");
 
 //UPDATE
 router.put("/:id", verifyTokenAndAuthorization, async (req, res) => {
