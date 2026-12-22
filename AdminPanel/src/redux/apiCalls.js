@@ -1,4 +1,4 @@
-import { publicRequest, userRequest } from "../requestMethods";
+import { errorMessage, publicRequest, userRequest } from "../requestMethods";
 import {
   addProductFailure,
   addProductStart,
@@ -19,9 +19,15 @@ export const login = async (dispatch, user) => {
   dispatch(loginStart());
   try {
     const res = await publicRequest.post("/auth/login", user);
+    // A customer's password is right, but this panel is for admins only, so
+    // their session is not kept.
+    if (!res.data.isAdmin) {
+      dispatch(loginFailure("This account is not an admin."));
+      return;
+    }
     dispatch(loginSuccess(res.data));
   } catch (err) {
-    dispatch(loginFailure());
+    dispatch(loginFailure(errorMessage(err)));
   }
 };
 
