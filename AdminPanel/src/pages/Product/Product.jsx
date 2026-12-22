@@ -1,66 +1,113 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "./product.module.css";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import Chart from "../../components/chart/Chart";
 import { Publish } from "@material-ui/icons";
-import { useDispatch, useSelector } from "react-redux";
-import { userRequest } from "../../requestMethods";
-import { getProducts } from "../../redux/apiCalls";
+import { useDispatch } from "react-redux";
+import { errorMessage, publicRequest, userRequest } from "../../requestMethods";
+import { updateProduct } from "../../redux/apiCalls";
+import { canUpload, uploadImage } from "../../uploadImage";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "s, m , l" -> ["s", "m", "l"]
+const toList = (text) =>
+  text.split(",").map((item) => item.trim()).filter(Boolean);
+
+// The form edits text; lists are shown comma-separated.
+const toForm = (product) => ({
+  title: product.title,
+  desc: product.desc,
+  price: String(product.price),
+  inStock: String(product.inStock),
+  categories: (product.categories || []).join(", "),
+  size: (product.size || []).join(", "),
+  color: (product.color || []).join(", "),
+  img: product.img,
+});
 
 const Product = () => {
-  const location = useLocation();
-  const productId = location.pathname.split("/")[2];
-  const [pStats, setPStats] = useState([]);
+  const { productId } = useParams();
   const dispatch = useDispatch();
-
-  const product = useSelector((state) =>
-    state.product.products.find((product) => product._id === productId)
-  );
-
-  // Opened directly or after a reload, the product list is not loaded yet.
-  useEffect(() => {
-    if (!product) getProducts(dispatch);
-  }, [product, dispatch]);
-
-  const MONTHS = useMemo(
-    () => [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Agu",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ],
-    []
-  );
+  const [product, setProduct] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [form, setForm] = useState(null);
+  const [file, setFile] = useState(null);
+  const [status, setStatus] = useState({});
+  const [pStats, setPStats] = useState([]);
 
   useEffect(() => {
-    const getStats = async () => {
+    setProduct(null);
+    setLoadError(null);
+    publicRequest
+      .get(`/products/find/${productId}`)
+      .then((res) => {
+        setProduct(res.data);
+        setForm(toForm(res.data));
+      })
+      .catch((err) => setLoadError(errorMessage(err)));
+  }, [productId]);
+
+  // Income per month from the orders that include this product.
+  useEffect(() => {
+    userRequest
+      .get("orders/income", { params: { pid: productId } })
+      .then((res) =>
+        setPStats(
+          [...res.data]
+            .sort((a, b) => a._id - b._id)
+            .map((item) => ({ name: MONTHS[item._id - 1], Sales: item.total }))
+        )
+      )
+      .catch(() => setPStats([]));
+  }, [productId]);
+
+  const handleChange = (e) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setStatus({});
+  };
+
+  // Failed saves keep the form as typed, with the reason.
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setStatus({ saving: true });
+    let img = form.img.trim();
+    if (file) {
       try {
-        const res = await userRequest.get("orders/income?pid=" + productId);
-        const list = res.data.sort((a,b)=>{
-            return a._id - b._id
-        })
-        list.map((item) =>
-          setPStats((prev) => [
-            ...prev,
-            { name: MONTHS[item._id - 1], Sales: item.total },
-          ])
-        );
+        img = await uploadImage(file);
       } catch (err) {
-        console.log(err);
+        return setStatus({ error: `The image could not be uploaded: ${err.message}` });
       }
+    }
+    const changes = {
+      title: form.title.trim(),
+      desc: form.desc.trim(),
+      price: Number(form.price),
+      inStock: form.inStock === "true",
+      categories: toList(form.categories),
+      size: toList(form.size),
+      color: toList(form.color),
+      img,
     };
-    getStats();
-  }, [productId, MONTHS]);
+    const failure = await updateProduct(dispatch, productId, changes);
+    if (failure) return setStatus({ error: failure });
+    setProduct((prev) => ({ ...prev, ...changes }));
+    setForm((prev) => ({ ...prev, img }));
+    setFile(null);
+    setStatus({ saved: true });
+  };
 
-  if (!product) return <div className={styles.product}>Loading…</div>;
+  if (loadError) {
+    return (
+      <div className={styles.product}>
+        <p role="alert">{loadError}</p>
+        <Link to="/products">Back to products</Link>
+      </div>
+    );
+  }
+  if (!product || !form) return <div className={styles.product}>Loading…</div>;
+
+  const preview = file ? URL.createObjectURL(file) : form.img;
 
   return (
     <div className={styles.product}>
@@ -76,11 +123,7 @@ const Product = () => {
         </div>
         <div className={styles.productTopRight}>
           <div className={styles.productInfoTop}>
-            <img
-              src={product.img}
-              alt=""
-              className={styles.productInfoImg}
-            />
+            <img src={product.img} alt="" className={styles.productInfoImg} />
             <span className={styles.productName}>{product.title}</span>
           </div>
           <div className={styles.productInfoBottom}>
@@ -89,44 +132,64 @@ const Product = () => {
               <span className={styles.productInfoValue}>{product._id}</span>
             </div>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>sales:</span>
-              <span className={styles.productInfoValue}>5123</span>
+              <span className={styles.productInfoKey}>price:</span>
+              <span className={styles.productInfoValue}>${product.price}</span>
             </div>
             <div className={styles.productInfoItem}>
               <span className={styles.productInfoKey}>in stock:</span>
-              <span className={styles.productInfoValue}>{product.inStock}</span>
+              <span className={styles.productInfoValue}>
+                {product.inStock ? "Yes" : "No"}
+              </span>
             </div>
           </div>
         </div>
       </div>
       <div className={styles.productBottom}>
-        <form className={styles.productForm}>
+        <form className={styles.productForm} onSubmit={handleSubmit}>
           <div className={styles.productFormLeft}>
-            <label>Product Name</label>
-            <input type="text" placeholder={product.title} />
-            <label>Product Description</label>
-            <input type="text" placeholder={product.desc} />
-            <label>Price</label>
-            <input type="text" placeholder={product.price} />
-            <label>In Stock</label>
-            <select name="inStock" id="idStock">
+            <label htmlFor="title">Product Name</label>
+            <input id="title" name="title" type="text" value={form.title} onChange={handleChange} required />
+            <label htmlFor="desc">Product Description</label>
+            <input id="desc" name="desc" type="text" value={form.desc} onChange={handleChange} required />
+            <label htmlFor="price">Price</label>
+            <input id="price" name="price" type="number" min="0" step="0.01" value={form.price} onChange={handleChange} required />
+            <label htmlFor="categories">Categories (comma-separated)</label>
+            <input id="categories" name="categories" type="text" value={form.categories} onChange={handleChange} />
+            <label htmlFor="size">Sizes (comma-separated)</label>
+            <input id="size" name="size" type="text" value={form.size} onChange={handleChange} />
+            <label htmlFor="color">Colors (comma-separated)</label>
+            <input id="color" name="color" type="text" value={form.color} onChange={handleChange} />
+            <label htmlFor="img">Image URL</label>
+            <input id="img" name="img" type="url" value={form.img} onChange={handleChange} disabled={!!file} required={!file} />
+            <label htmlFor="inStock">In Stock</label>
+            <select id="inStock" name="inStock" value={form.inStock} onChange={handleChange}>
               <option value="true">Yes</option>
-              <option value="falsee">No</option>
+              <option value="false">No</option>
             </select>
           </div>
           <div className={styles.productFormRight}>
             <div className={styles.productUpload}>
-              <img
-                src={product.img}
-                alt=""
-                className={styles.productUploadImg}
-              />
-              <label for="file">
-                <Publish />
-              </label>
-              <input type="file" id="file" style={{ display: "none" }} />
+              <img src={preview} alt="" className={styles.productUploadImg} />
+              {canUpload && (
+                <>
+                  <label htmlFor="file" title="Upload a new image">
+                    <Publish />
+                  </label>
+                  <input
+                    type="file"
+                    id="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={(e) => setFile(e.target.files[0] || null)}
+                  />
+                </>
+              )}
             </div>
-            <button className={styles.productButton}>Update</button>
+            <button type="submit" className={styles.productButton} disabled={status.saving}>
+              {status.saving ? "Saving…" : "Update"}
+            </button>
+            {status.saved && <p role="status">Saved.</p>}
+            {status.error && <p role="alert" style={{ color: "#b00020" }}>{status.error}</p>}
           </div>
         </form>
       </div>
