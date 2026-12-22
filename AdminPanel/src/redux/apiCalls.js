@@ -67,12 +67,15 @@ export const updateProduct = async (dispatch, id, product) => {
   }
 };
 
+// Returns null on success, or the message to show.
 export const addProduct = async (dispatch, product) => {
   dispatch(addProductStart());
   try {
     const res = await userRequest.post("/products", product);
     dispatch(addProductSuccess(res.data));
+    return null;
   } catch (err) {
     dispatch(addProductFailure());
+    return errorMessage(err);
   }
 };
