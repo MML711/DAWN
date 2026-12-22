@@ -26,26 +26,30 @@ const WidgetLarge = () => {
     <div className={styles.widgetLarge}>
       <h3 className={styles.widgetLargeTitle}>Latest transactions</h3>
       <table className={styles.widgetLargeTable}>
-        <tr className={styles.widgetLargeTr}>
-          <th className={styles.widgetLargeTh}>Customer</th>
-          <th className={styles.widgetLargeTh}>Date</th>
-          <th className={styles.widgetLargeTh}>Amount</th>
-          <th className={styles.widgetLargeTh}>Status</th>
-        </tr>
-        {orders.map((order) => (
-          <tr className={styles.widgetLargeTr} key={order._id}>
-            <td className={styles.widgetLargeUser}>
-              <span className={styles.widgetLargeName}>{order.userId}</span>
-            </td>
-            <td className={styles.widgetLargeDate}>
-              {format(order.createdAt)}
-            </td>
-            <td className={styles.widgetLargeAmount}>${order.amount}</td>
-            <td className={styles.widgetLargeStatus}>
-              <Button type={order.status} />
-            </td>
+        <thead>
+          <tr className={styles.widgetLargeTr}>
+            <th className={styles.widgetLargeTh}>Customer</th>
+            <th className={styles.widgetLargeTh}>Date</th>
+            <th className={styles.widgetLargeTh}>Amount</th>
+            <th className={styles.widgetLargeTh}>Status</th>
           </tr>
-        ))}
+        </thead>
+        <tbody>
+          {orders.map((order) => (
+            <tr className={styles.widgetLargeTr} key={order._id}>
+              <td className={styles.widgetLargeUser}>
+                <span className={styles.widgetLargeName}>{order.userId}</span>
+              </td>
+              <td className={styles.widgetLargeDate}>
+                {format(order.createdAt)}
+              </td>
+              <td className={styles.widgetLargeAmount}>${order.amount}</td>
+              <td className={styles.widgetLargeStatus}>
+                <Button type={order.status} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
       </table>
     </div>
   );
