@@ -41,13 +41,16 @@ export const getProducts = async (dispatch) => {
   }
 };
 
+// Returns null on success, or the message to show.
 export const deleteProduct = async (dispatch, id) => {
   dispatch(deleteProductStart());
   try {
-    // const res = await userRequest.delete(`/products/${id}`);
+    await userRequest.delete(`/products/${id}`);
     dispatch(deleteProductSuccess(id));
+    return null;
   } catch (err) {
     dispatch(deleteProductFailure());
+    return errorMessage(err);
   }
 };
 
