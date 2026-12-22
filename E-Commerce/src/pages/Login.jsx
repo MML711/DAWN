@@ -3,7 +3,7 @@ import { mobile } from "../responsive";
 import { useDispatch, useSelector } from "react-redux";
 import { login } from "../redux/apiCalls";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HomeOutlined } from "@material-ui/icons";
 
 const Container = styled.div`
@@ -78,11 +78,13 @@ const Login = () => {
   const { isFetching, error } = useSelector((state) => state.user);
 
   const navigate = useNavigate();
+  const justRegistered = useLocation().state?.registered;
 
-  const handleClick = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(dispatch, { username, password });
-    navigate("/");
+    if (await login(dispatch, { username: username.trim(), password })) {
+      navigate("/");
+    }
   };
 
   return (
@@ -99,20 +101,31 @@ const Login = () => {
       </Link>
       <Wrapper>
         <Title>SIGN IN</Title>
-        <Form>
+        {justRegistered && <p role="status">Account created. Please sign in.</p>}
+        <Form onSubmit={handleSubmit}>
           <Input
+            name="username"
             placeholder="username"
+            aria-label="Username"
+            autoComplete="username"
+            value={username}
             onChange={(e) => setUsername(e.target.value)}
+            required
           />
           <Input
+            name="password"
             placeholder="password"
+            aria-label="Password"
             type="password"
+            autoComplete="current-password"
+            value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
           />
-          <Button onClick={handleClick} disabled={isFetching}>
-            LOGIN
+          <Button type="submit" disabled={isFetching}>
+            {isFetching ? "SIGNING IN…" : "LOGIN"}
           </Button>
-          {error && <Error>Something went wrong...</Error>}
+          {error && <Error role="alert">{error}</Error>}
           <Text>FORGOT YOUR PASSWORD?</Text>
           <Link to="/register" style={{ fontSize: "12px", cursor: "pointer" }}>
             CREATE A NEW ACCOUNT

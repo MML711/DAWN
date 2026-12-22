@@ -4,6 +4,11 @@ import { logout } from "./redux/userRedux";
 
 const BASE_URL = `${process.env.REACT_APP_SERVER_URL}/api/`;
 
+// The API's own explanation of a failed request ({ message }), or a general
+// one when the server could not be reached.
+export const errorMessage = (err) =>
+  err.response?.data?.message || "Could not reach the server. Please try again.";
+
 export const publicRequest = axios.create({
   baseURL: BASE_URL,
 });
