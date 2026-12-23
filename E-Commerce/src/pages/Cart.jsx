@@ -1,10 +1,11 @@
-import { Add, Remove } from "@material-ui/icons";
+import { Add, DeleteOutline, Remove } from "@material-ui/icons";
 import styled from "styled-components";
 import Announcement from "../components/Announcement";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { mobile } from "../responsive";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { changeQuantity, MAX_QUANTITY, removeProduct } from "../redux/cartRedux";
 import StripeCheckout from "react-stripe-checkout";
 import { useState, useEffect } from "react";
 import { userRequest } from "../requestMethods";
@@ -89,6 +90,7 @@ const ProductId = styled.span``;
 const ProductColor = styled.div`
   width: 20px;
   height: 20px;
+  border: 1px solid #ccc;
   border-radius: 50%;
   background-color: ${(props) => props.color};
 `;
@@ -113,6 +115,31 @@ const ProductAmount = styled.div`
   font-size: 24px;
   margin: 5px;
   ${mobile({ margin: "5px 15px" })};
+`;
+
+const IconButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  &:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+  }
+`;
+
+const RemoveButton = styled(IconButton)`
+  margin-top: 15px;
+  color: #777;
+  font-size: 14px;
+`;
+
+const Empty = styled.p`
+  padding: 20px;
 `;
 
 const ProductPrice = styled.div`
@@ -162,8 +189,11 @@ const Button = styled.button`
   }
 `;
 
+const money = (amount) => `$ ${amount.toFixed(2)}`;
+
 const Cart = () => {
   const cart = useSelector((state) => state.cart);
+  const dispatch = useDispatch();
   const [stripeToken, setStripeToken] = useState(null);
   const navigate = useNavigate();
 
@@ -208,10 +238,15 @@ const Cart = () => {
         </Top>
         <Bottom>
           <Info>
-            {cart.products.map((product) => (
-              <Product key={product._id}>
+            {cart.products.length === 0 && (
+              <Empty>
+                Your bag is empty. <Link to="/">Continue shopping</Link>
+              </Empty>
+            )}
+            {cart.products.map((product, index) => (
+              <Product key={`${product._id}-${product.color}-${product.size}`}>
                 <ProductDetail>
-                  <Image src={product.img} />
+                  <Image src={product.img} alt="" />
                   <Details>
                     <ProductName>
                       <b>Product:</b> {product.title}
@@ -219,21 +254,48 @@ const Cart = () => {
                     <ProductId>
                       <b>ID:</b> {product._id}
                     </ProductId>
-                    <ProductColor color={product.color} />
-                    <ProductSize>
-                      <b>Size:</b> {product.size}
-                    </ProductSize>
+                    {product.color && (
+                      <ProductColor color={product.color} title={product.color} />
+                    )}
+                    {product.size && (
+                      <ProductSize>
+                        <b>Size:</b> {product.size}
+                      </ProductSize>
+                    )}
                   </Details>
                 </ProductDetail>
                 <PriceDetail>
                   <ProductAmountContainer>
-                    <Add />
+                    <IconButton
+                      type="button"
+                      aria-label={`One more ${product.title}`}
+                      disabled={product.quantity >= MAX_QUANTITY}
+                      onClick={() =>
+                        dispatch(changeQuantity({ index, quantity: product.quantity + 1 }))
+                      }
+                    >
+                      <Add />
+                    </IconButton>
                     <ProductAmount>{product.quantity}</ProductAmount>
-                    <Remove />
+                    <IconButton
+                      type="button"
+                      aria-label={`One less ${product.title}`}
+                      disabled={product.quantity <= 1}
+                      onClick={() =>
+                        dispatch(changeQuantity({ index, quantity: product.quantity - 1 }))
+                      }
+                    >
+                      <Remove />
+                    </IconButton>
                   </ProductAmountContainer>
-                  <ProductPrice>
-                    $ {product.price * product.quantity}
-                  </ProductPrice>
+                  <ProductPrice>{money(product.price * product.quantity)}</ProductPrice>
+                  <RemoveButton
+                    type="button"
+                    aria-label={`Remove ${product.title}`}
+                    onClick={() => dispatch(removeProduct(index))}
+                  >
+                    <DeleteOutline fontSize="small" /> Remove
+                  </RemoveButton>
                 </PriceDetail>
               </Product>
             ))}
@@ -243,7 +305,7 @@ const Cart = () => {
             <SummaryTitle>ORDER SUMMARY</SummaryTitle>
             <SummaryItem>
               <SummaryItemText>Subtotal</SummaryItemText>
-              <SummaryItemPrice>$ {cart.total}</SummaryItemPrice>
+              <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
             <SummaryItem>
               <SummaryItemText>Estimated Shipping</SummaryItemText>
@@ -255,7 +317,7 @@ const Cart = () => {
             </SummaryItem>
             <SummaryItem type="total">
               <SummaryItemText>Total</SummaryItemText>
-              <SummaryItemPrice>$ {cart.total}</SummaryItemPrice>
+              <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
             <StripeCheckout
               name="Dawn Shop"
