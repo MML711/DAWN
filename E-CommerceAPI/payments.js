@@ -24,9 +24,17 @@ class CheckoutError extends Error {
 const isObjectId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const isHttpsUrl = (value) => typeof value === "string" && /^https:\/\/\S+$/.test(value);
 
-// The color or size the customer picked: empty, or one the product offers.
+// The color or size the customer picked: one the product offers, or empty
+// when it offers none (an order for a shirt with no size can't be sent).
 const chosenOption = (value, options, what, title) => {
-  if (value === undefined || value === null || value === "") return "";
+  if (value === undefined || value === null || value === "") {
+    if ((options || []).length > 0) {
+      throw new CheckoutError(
+        `Please choose a ${what} for "${title}": remove it from your cart and add it again.`
+      );
+    }
+    return "";
+  }
   if (typeof value !== "string" || !(options || []).includes(value)) {
     throw new CheckoutError(`"${title}" does not come in that ${what}.`);
   }
