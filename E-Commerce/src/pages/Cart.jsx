@@ -6,12 +6,12 @@ import Navbar from "../components/Navbar";
 import { mobile } from "../responsive";
 import { useDispatch, useSelector } from "react-redux";
 import { changeQuantity, MAX_QUANTITY, removeProduct } from "../redux/cartRedux";
-import StripeCheckout from "react-stripe-checkout";
-import { useState, useEffect } from "react";
-import { userRequest } from "../requestMethods";
+import { useEffect, useState } from "react";
+import { errorMessage, userRequest } from "../requestMethods";
 import { Link, useNavigate } from "react-router-dom";
 
-const KEY = process.env.REACT_APP_STRIPE;
+// Shows the Stripe test card under the checkout button (see .env.example).
+const TEST_MODE = process.env.REACT_APP_PAYMENTS_TEST_MODE === "true";
 
 const Container = styled.div``;
 
@@ -159,7 +159,8 @@ const Summary = styled.div`
   border: 0.5px solid lightgray;
   border-radius: 10px;
   padding: 20px;
-  height: 50vh;
+  min-height: 50vh;
+  align-self: flex-start;
 `;
 
 const SummaryTitle = styled.h1`
@@ -187,6 +188,20 @@ const Button = styled.button`
   &:hover {
     cursor: pointer;
   }
+  &:disabled {
+    background-color: #777;
+    cursor: not-allowed;
+  }
+`;
+
+const CheckoutError = styled.p`
+  color: #b00020;
+`;
+
+const Note = styled.p`
+  margin-top: 15px;
+  color: #555;
+  font-size: 13px;
 `;
 
 const money = (amount) => `$ ${amount.toFixed(2)}`;
@@ -194,29 +209,41 @@ const money = (amount) => `$ ${amount.toFixed(2)}`;
 const Cart = () => {
   const cart = useSelector((state) => state.cart);
   const dispatch = useDispatch();
-  const [stripeToken, setStripeToken] = useState(null);
+  const signedIn = useSelector((state) => !!state.user.currentUser);
+  const [checkout, setCheckout] = useState({});
   const navigate = useNavigate();
 
-  const onToken = (token) => {
-    setStripeToken(token);
+  // The API prices the cart from the database and answers with the address
+  // of Stripe's payment page. Stripe sends the customer back to /success.
+  const handleCheckout = async () => {
+    if (!signedIn) {
+      return navigate("/login", {
+        state: { from: "/cart", reason: "Please sign in to check out." },
+      });
+    }
+    setCheckout({ starting: true });
+    try {
+      const res = await userRequest.post("checkout/session", {
+        items: cart.products.map(({ _id, quantity, color, size }) => ({
+          productId: _id,
+          quantity,
+          color,
+          size,
+        })),
+      });
+      window.location.assign(res.data.url);
+    } catch (err) {
+      setCheckout({ error: errorMessage(err) });
+    }
   };
 
+  // Back from Stripe's page, browsers may restore this page as it was left,
+  // button still saying it is on its way to payment.
   useEffect(() => {
-    const makeRequest = async () => {
-      try {
-        const res = await userRequest.post("checkout/payment", {
-          tokenId: stripeToken.id,
-          amount: 500,
-        });
-        navigate("/success", {
-          stripeData: res.data,
-          products: cart,
-        });
-      } catch {}
-    };
-
-    stripeToken && makeRequest();
-  }, [stripeToken, cart, navigate]);
+    const reset = (e) => e.persisted && setCheckout({});
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const quantity = useSelector((state) => state.cart.quantity);
 
@@ -319,18 +346,20 @@ const Cart = () => {
               <SummaryItemText>Total</SummaryItemText>
               <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
-            <StripeCheckout
-              name="Dawn Shop"
-              image="https://cdn.shopify.com/s/files/1/0090/9236/6436/articles/Shopify_Dawn_Theme.png?v=1626628461"
-              billingAddress
-              shippingAddress
-              description={`Your total is $${cart.total}`}
-              amount={cart.total * 100}
-              token={onToken}
-              stripeKey={KEY}
+            <Button
+              type="button"
+              onClick={handleCheckout}
+              disabled={cart.products.length === 0 || checkout.starting}
             >
-              <Button>CHECKOUT NOW</Button>
-            </StripeCheckout>
+              {checkout.starting ? "TAKING YOU TO PAYMENT…" : "CHECKOUT NOW"}
+            </Button>
+            {checkout.error && <CheckoutError role="alert">{checkout.error}</CheckoutError>}
+            {TEST_MODE && (
+              <Note>
+                Payments run in Stripe test mode: pay with card 4242 4242 4242 4242,
+                any future date and any CVC. No money is taken.
+              </Note>
+            )}
           </Summary>
         </Bottom>
       </Wrapper>
