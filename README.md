@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="DAWN logo: a teal sun rising over a horizon, next to the name DAWN" width="320">
+  </picture>
+</p>
+
 # DAWN
 
 DAWN is a full-stack online clothing shop built with the MERN stack. Customers browse, search and filter the catalog, fill a bag and pay on Stripe's hosted checkout page. Staff use a separate admin panel to manage products and accounts and to follow sales month by month. Both apps are React single-page apps that call one REST API built with Node.js, Express and MongoDB.
@@ -379,9 +386,22 @@ service firebase.storage {
 
 Anyone who finds the project's settings could still add images. Closing that would take Firebase sign-in for admins, or uploads through the API.
 
+## History
+
+I built DAWN in 2023 by following Lama Dev's MERN e-commerce tutorial (see [Credits](#credits)). In 2026 I reworked it with the help of Claude Code:
+
+- **Security:** passwords are hashed with bcrypt (older ones are upgraded at sign-in), failed sign-ins are limited and all get the same message, and nobody can make themselves an admin. Password hashes are never sent back, carts and orders belong to the signed-in user, and only the store and the admin panel may call the API from a browser. The dependencies got their security updates, including Mongoose 9 and Firebase 13.
+- **Checkout:** Stripe's hosted checkout page, priced by the server from the database, with each paid order saved once, by the confirmation page or the webhook.
+- **Reliability:** the API no longer crashes on a wrong password or a password change, it answers with clear messages and the right status codes, and the apps sign people out when their session expires.
+- **Admin panel:** the product, new product and user pages save what they show, deleting a product removes it from the database, and the dashboard's figures are real, month by month.
+- **Store:** a bag you can change, with each product's color and size; search, filters and sorting that work; a layout that fits today's phones; and no dead links.
+- **Setup:** settings in `.env` files with an example for each app, demo data from one command, a logo, screenshots and this README.
+
 ## Credits
 
-Product, banner and category photos are from [Pexels](https://www.pexels.com), free to use under the [Pexels license](https://www.pexels.com/license/). Each demo product in [`E-CommerceAPI/db/seed.js`](E-CommerceAPI/db/seed.js) notes its photo's number.
+- **Tutorial:** DAWN started from [Lama Dev](https://www.youtube.com/c/lamadev)'s MERN e-commerce tutorial series on YouTube, by Safak, whose source code is on GitHub at [safak/youtube](https://github.com/safak/youtube/tree/mern-ecommerce-app).
+- **Photos:** product, banner and category photos are from [Pexels](https://www.pexels.com), free to use under the [Pexels license](https://www.pexels.com/license/). Each demo product in [`E-CommerceAPI/db/seed.js`](E-CommerceAPI/db/seed.js) notes its photo's number.
+- **Font:** the store and the logo use [Urbanist](https://fonts.google.com/specimen/Urbanist), under the SIL Open Font License.
 
 ## License
 
