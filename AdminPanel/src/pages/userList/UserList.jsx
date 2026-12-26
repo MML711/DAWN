@@ -7,6 +7,10 @@ import { useSelector } from "react-redux";
 import { errorMessage, userRequest } from "../../requestMethods";
 import Avatar from "../../components/avatar/Avatar";
 
+// Newest first, so a new account is on the first page. Clicking a column
+// header still sorts; clicking it a third time goes back to this order.
+const newestFirst = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+
 const UserList = () => {
   const [users, setUsers] = useState([]);
   const [loadError, setLoadError] = useState(null);
@@ -15,7 +19,7 @@ const UserList = () => {
   useEffect(() => {
     userRequest
       .get("/users")
-      .then((res) => setUsers(res.data))
+      .then((res) => setUsers([...res.data].sort(newestFirst)))
       .catch((err) => setLoadError(errorMessage(err)));
   }, []);
 
@@ -58,7 +62,8 @@ const UserList = () => {
       field: "createdAt",
       headerName: "Joined",
       width: 130,
-      valueGetter: (params) => new Date(params.row.createdAt).toLocaleDateString(),
+      type: "date",
+      valueGetter: (params) => new Date(params.row.createdAt),
     },
     {
       field: "action",
