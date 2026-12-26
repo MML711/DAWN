@@ -1,107 +1,51 @@
 import React from "react";
 import styles from "./sidebar.module.css";
-import {
-  LineStyle,
-  Timeline,
-  TrendingUp,
-  PermIdentity,
-  Storefront,
-  AttachMoney,
-  BarChart,
-  MailOutline,
-  DynamicFeed,
-  ChatBubbleOutline,
-  WorkOutline,
-  Report,
-} from "@material-ui/icons";
-import { Link } from "react-router-dom";
+import { Add, LineStyle, PermIdentity, Storefront } from "@material-ui/icons";
+import { NavLink } from "react-router-dom";
 
-import linkStyle from "../../app.module.css";
+const MENUS = [
+  { title: "Dashboard", links: [{ to: "/", label: "Home", Icon: LineStyle }] },
+  {
+    title: "Products",
+    links: [
+      { to: "/products", label: "All products", Icon: Storefront },
+      { to: "/newproduct", label: "New product", Icon: Add },
+    ],
+  },
+  {
+    title: "Users",
+    links: [
+      { to: "/users", label: "All users", Icon: PermIdentity },
+      { to: "/newUser", label: "New user", Icon: Add },
+    ],
+  },
+];
 
 const Sidebar = () => {
   return (
-    <div className={styles.sidebar}>
+    <nav className={styles.sidebar} aria-label="Admin pages">
       <div className={styles.sidebarWrapper}>
-        <div className={styles.sidebarMenu}>
-          <h3 className={styles.sidebarTitle}>Dashboard</h3>
-          <ul className={styles.sidebarList}>
-            <Link to="/" className={linkStyle.link}>
-              <li className={styles.sidebarListItem}>
-                <LineStyle className={styles.sidebarIcon} />
-                Home
-              </li>
-            </Link>
-            <li className={styles.sidebarListItem}>
-              <Timeline className={styles.sidebarIcon} />
-              Analytics
-            </li>
-            <li className={styles.sidebarListItem}>
-              <TrendingUp className={styles.sidebarIcon} />
-              Sales
-            </li>
-          </ul>
-        </div>
-        <div className={styles.sidebarMenu}>
-          <h3 className={styles.sidebarTitle}>Quick Menu</h3>
-          <ul className={styles.sidebarList}>
-            <Link to="/users" className={linkStyle.link}>
-              <li className={styles.sidebarListItem}>
-                <PermIdentity className={styles.sidebarIcon} />
-                User
-              </li>
-            </Link>
-            <Link to="/products" className={linkStyle.link}>
-              <li className={styles.sidebarListItem}>
-                <Storefront className={styles.sidebarIcon} />
-                Products
-              </li>
-            </Link>
-            <li className={styles.sidebarListItem}>
-              <AttachMoney className={styles.sidebarIcon} />
-              Transactions
-            </li>
-            <li className={styles.sidebarListItem}>
-              <BarChart className={styles.sidebarIcon} />
-              Reports
-            </li>
-          </ul>
-        </div>
-        <div className={styles.sidebarMenu}>
-          <h3 className={styles.sidebarTitle}>Notifications</h3>
-          <ul className={styles.sidebarList}>
-            <li className={styles.sidebarListItem}>
-              <MailOutline className={styles.sidebarIcon} />
-              Mail
-            </li>
-            <li className={styles.sidebarListItem}>
-              <DynamicFeed className={styles.sidebarIcon} />
-              Feedback
-            </li>
-            <li className={styles.sidebarListItem}>
-              <ChatBubbleOutline className={styles.sidebarIcon} />
-              Messages
-            </li>
-          </ul>
-        </div>
-        <div className={styles.sidebarMenu}>
-          <h3 className={styles.sidebarTitle}>Staff</h3>
-          <ul className={styles.sidebarList}>
-            <li className={styles.sidebarListItem}>
-              <WorkOutline className={styles.sidebarIcon} />
-              Manage
-            </li>
-            <li className={styles.sidebarListItem}>
-              <Timeline className={styles.sidebarIcon} />
-              Analytics
-            </li>
-            <li className={styles.sidebarListItem}>
-              <Report className={styles.sidebarIcon} />
-              Reports
-            </li>
-          </ul>
-        </div>
+        {MENUS.map((menu) => (
+          <div className={styles.sidebarMenu} key={menu.title}>
+            <h3 className={styles.sidebarTitle}>{menu.title}</h3>
+            <ul className={styles.sidebarList}>
+              {menu.links.map(({ to, label, Icon }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end
+                    className={({ isActive }) => `${styles.sidebarListItem} ${isActive ? styles.active : ""}`}
+                  >
+                    <Icon className={styles.sidebarIcon} />
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
-    </div>
+    </nav>
   );
 };
 
