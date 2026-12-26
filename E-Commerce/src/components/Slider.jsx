@@ -5,9 +5,11 @@ import styled from "styled-components";
 import { sliderItems } from "../data";
 import { mobile } from "../responsive";
 
+// The rest of the window under the announcement bar (30px) and the navbar
+// (60px), so a slide fits on screen.
 const Container = styled.div`
   width: 100%;
-  height: 100vh;
+  height: calc(100vh - 90px);
   display: flex;
   position: relative;
   overflow: hidden;
@@ -43,7 +45,7 @@ const Wrapper = styled.div`
 
 const Slide = styled.div`
   width: 100vw;
-  height: 100vh;
+  height: 100%;
   display: flex;
   align-items: center;
   background-color: #${(props) => props.$bg};
