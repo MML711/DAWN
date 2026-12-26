@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 const Grid = styled.div`
   padding: 20px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 30px 20px;
 `;
 
