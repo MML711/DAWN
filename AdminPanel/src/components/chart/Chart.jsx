@@ -10,7 +10,9 @@ import {
   YAxis,
 } from "recharts";
 
-const Chart = ({ title, data, dataKey, grid }) => {
+// aspect: width / height. A chart in a half-width card needs a taller shape,
+// or its value axis has room for only a label or two.
+const Chart = ({ title, data, dataKey, grid, aspect = 4 / 1 }) => {
   return (
     <div className={styles.chart}>
       <h3 className={styles.chartTitle}>{title}</h3>
@@ -18,7 +20,7 @@ const Chart = ({ title, data, dataKey, grid }) => {
           browser's ResizeObserver callback can loop (the chart's height
           follows its width, which a scrollbar changes), and the dev server
           shows that as a full-screen error. */}
-      <ResponsiveContainer width="100%" aspect={4 / 1} debounce={50}>
+      <ResponsiveContainer width="100%" aspect={aspect} debounce={50}>
         <LineChart data={data}>
           <XAxis dataKey="name" stroke="#5550bd" />
           <YAxis stroke="#5550bd" allowDecimals={false} width={48} />

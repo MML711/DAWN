@@ -128,7 +128,7 @@ const Product = () => {
       </div>
       <div className={styles.productTop}>
         <div className={styles.productTopLeft}>
-          <Chart data={pStats} dataKey="Sales" title="Sales, last 6 months ($)" />
+          <Chart data={pStats} dataKey="Sales" title="Sales, last 6 months ($)" aspect={5 / 2} />
         </div>
         <div className={styles.productTopRight}>
           <div className={styles.productInfoTop}>
@@ -137,15 +137,15 @@ const Product = () => {
           </div>
           <div className={styles.productInfoBottom}>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>id:</span>
+              <span className={styles.productInfoKey}>ID</span>
               <span className={styles.productInfoValue}>{product._id}</span>
             </div>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>price:</span>
-              <span className={styles.productInfoValue}>${product.price}</span>
+              <span className={styles.productInfoKey}>Price</span>
+              <span className={styles.productInfoValue}>${Number(product.price).toFixed(2)}</span>
             </div>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>in stock:</span>
+              <span className={styles.productInfoKey}>In stock</span>
               <span className={styles.productInfoValue}>
                 {product.inStock ? "Yes" : "No"}
               </span>
