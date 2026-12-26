@@ -2,10 +2,9 @@ import styled from "styled-components";
 import Announcement from "../components/Announcement";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
-import Newsletter from "../components/Newsletter";
 import { Message, ProductGrid, newestFirst } from "../components/Products";
 import { mobile } from "../responsive";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { publicRequest } from "../requestMethods";
 import { categories } from "../data";
@@ -56,6 +55,13 @@ const bySize = (a, b) => {
 const optionsOf = (products, key, compare) =>
   [...new Set(products.flatMap((item) => item[key] || []))].sort(compare);
 
+// True when every word of the search is in the product's name,
+// description, categories or colors.
+const matches = (item, search) => {
+  const text = [item.title, item.desc, ...(item.categories || []), ...(item.color || [])].join(" ").toLowerCase();
+  return search.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word));
+};
+
 const SORTS = {
   newest: newestFirst,
   asc: (a, b) => a.price - b.price,
@@ -63,12 +69,18 @@ const SORTS = {
 };
 
 const ProductList = () => {
+  // /products/:category, or /products (everything) with an optional ?search=
   const { category } = useParams();
+  const search = useSearchParams()[0].get("search") || "";
   const [products, setProducts] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [filters, setFilters] = useState({ color: "", size: "" });
   const [sort, setSort] = useState("newest");
-  const title = categories.find((item) => item.cat === category)?.title || category;
+  const title = category
+    ? categories.find((item) => item.cat === category)?.title || category
+    : search
+    ? `Results for "${search}"`
+    : "All products";
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -77,7 +89,7 @@ const ProductList = () => {
     setFilters({ color: "", size: "" });
     let active = true;
     publicRequest
-      .get("/products", { params: { category } })
+      .get("/products", { params: category ? { category } : {} })
       .then((res) => active && setProducts(res.data))
       .catch(() => active && setLoadError(true));
     return () => {
@@ -85,14 +97,18 @@ const ProductList = () => {
     };
   }, [category]);
 
-  const colors = useMemo(() => optionsOf(products || [], "color"), [products]);
-  const sizes = useMemo(() => optionsOf(products || [], "size", bySize), [products]);
+  // A new search starts without filters.
+  useEffect(() => setFilters({ color: "", size: "" }), [search]);
+
+  const found = useMemo(() => (products || []).filter((item) => matches(item, search)), [products, search]);
+  const colors = useMemo(() => optionsOf(found, "color"), [found]);
+  const sizes = useMemo(() => optionsOf(found, "size", bySize), [found]);
   const shown = useMemo(
     () =>
-      (products || [])
+      found
         .filter((item) => Object.entries(filters).every(([key, value]) => !value || (item[key] || []).includes(value)))
         .sort(SORTS[sort]),
-    [products, filters, sort]
+    [found, filters, sort]
   );
 
   const handleFilter = (e) => setFilters((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -128,10 +144,11 @@ const ProductList = () => {
         </Filter>
       </FilterContainer>
       {loadError && <Message role="alert">The products could not be loaded. Please try again later.</Message>}
-      {products && products.length === 0 && <Message>Nothing in this category yet.</Message>}
-      {products && products.length > 0 && shown.length === 0 && <Message>No products match these filters.</Message>}
+      {products && found.length === 0 && (
+        <Message>{search ? `Nothing matches "${search}".` : "Nothing in this category yet."}</Message>
+      )}
+      {found.length > 0 && shown.length === 0 && <Message>No products match these filters.</Message>}
       <ProductGrid products={shown} />
-      <Newsletter />
       <Footer />
     </Container>
   );

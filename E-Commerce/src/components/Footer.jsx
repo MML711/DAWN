@@ -1,57 +1,36 @@
-import {
-  Facebook,
-  Instagram,
-  MailOutline,
-  Phone,
-  Pinterest,
-  Room,
-  Twitter,
-} from "@material-ui/icons";
 import styled from "styled-components";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { mobile } from "../responsive";
+import { categories } from "../data";
 
-const Container = styled.div`
+const TEST_MODE = process.env.REACT_APP_PAYMENTS_TEST_MODE === "true";
+
+const Container = styled.footer`
   display: flex;
+  border-top: 1px solid #eee;
   ${mobile({ flexDirection: "column" })};
 `;
 
-const Left = styled.div`
+const Column = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
   padding: 20px;
 `;
 
-const Logo = styled.h1``;
+const Logo = styled.span`
+  font-size: 2em;
+  font-weight: bold;
+`;
 
 const Desc = styled.p`
   margin: 20px 0px;
-`;
-
-const SocialContaier = styled.div`
-  display: flex;
-`;
-
-const SocialIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: white;
-  background-color: #${(props) => props.color};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 20px;
-`;
-
-const Center = styled.div`
-  flex: 1;
-  padding: 20px;
-  ${mobile({ display: "none" })};
+  line-height: 1.5;
 `;
 
 const Title = styled.h3`
-  margin-bottom: 30px;
+  margin-bottom: 20px;
 `;
 
 const List = styled.ul`
@@ -67,76 +46,58 @@ const ListItem = styled.li`
   margin-bottom: 10px;
 `;
 
-const Right = styled.div`
-  flex: 1;
-  padding: 20px;
-  ${mobile({ backgroundColor: "#fff8f8" })};
+const FooterLink = styled(Link)`
+  color: inherit;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
 `;
 
-const ContactItem = styled.div`
-  margin-bottom: 20px;
-  display: flex;
-  align-item: center;
-`;
-
-const Payment = styled.img`
-  width: 50%;
+const ExternalLink = styled.a`
+  color: inherit;
 `;
 
 const Footer = () => {
+  const user = useSelector((state) => state.user.currentUser);
+  const links = [
+    { to: "/", label: "Home" },
+    { to: "/products", label: "All products" },
+    ...categories.map((item) => ({ to: `/products/${item.cat}`, label: item.title[0] + item.title.slice(1).toLowerCase() })),
+    { to: "/cart", label: "Your bag" },
+    ...(user ? [] : [{ to: "/login", label: "Sign in" }, { to: "/register", label: "Create an account" }]),
+  ];
+
   return (
     <Container>
-      <Left>
+      <Column>
         <Logo>DAWN.</Logo>
         <Desc>
-          There are many variations of passages of Lorem Ipsum available, but
-          the majority have suffered alteration in some form, by injected
-          humour, or randomised words which don’t look even slightly believable.
+          Everyday clothes, shoes and accessories. Pick a color and size, add them to your bag and pay
+          on Stripe's secure checkout page.
         </Desc>
-        <SocialContaier>
-          <SocialIcon color="3B5999">
-            <Facebook />
-          </SocialIcon>
-          <SocialIcon color="E4405F">
-            <Instagram />
-          </SocialIcon>
-          <SocialIcon color="55ACEE">
-            <Twitter />
-          </SocialIcon>
-          <SocialIcon color="E60023">
-            <Pinterest />
-          </SocialIcon>
-        </SocialContaier>
-      </Left>
-      <Center>
-        <Title>Useful Links</Title>
+      </Column>
+      <Column>
+        <Title>Shop</Title>
         <List>
-          <ListItem>Home</ListItem>
-          <ListItem>Cart</ListItem>
-          <ListItem>Man Fashion</ListItem>
-          <ListItem>Woman Fashion</ListItem>
-          <ListItem>Accessories</ListItem>
-          <ListItem>My Account</ListItem>
-          <ListItem>Order Tracking</ListItem>
-          <ListItem>Wishlist</ListItem>
-          <ListItem>Wishlist</ListItem>
-          <ListItem>Terms</ListItem>
+          {links.map((link) => (
+            <ListItem key={link.to}>
+              <FooterLink to={link.to}>{link.label}</FooterLink>
+            </ListItem>
+          ))}
         </List>
-      </Center>
-      <Right>
-        <Title>Contact</Title>
-        <ContactItem>
-          <Room style={{ marginRight: "10px" }} /> 23 Dixie Street , South
-          WonderLand 777
-        </ContactItem>
-        <ContactItem>
-          <Phone style={{ marginRight: "10px" }} /> +48 234 5678 90
-        </ContactItem>
-        <ContactItem>
-          <MailOutline style={{ marginRight: "10px" }} /> contact@dawn.com
-        </ContactItem>
-        <Payment src="https://i.ibb.co/Qfvn4z6/payment.png" />
-      </Right>
+      </Column>
+      <Column>
+        <Title>About this shop</Title>
+        <Desc>
+          DAWN is a portfolio project, not a real shop.
+          {TEST_MODE && " Payments run in Stripe's test mode, so no money is taken and nothing is shipped."}
+        </Desc>
+        <Desc>
+          Photos from <ExternalLink href="https://www.pexels.com">Pexels</ExternalLink>. Source code on{" "}
+          <ExternalLink href="https://github.com/MML711/DAWN">GitHub</ExternalLink>.
+        </Desc>
+      </Column>
     </Container>
   );
 };

@@ -1,10 +1,10 @@
 import { Badge } from "@material-ui/core";
 import { Search, ShoppingCartOutlined } from "@material-ui/icons";
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { mobile } from "../responsive";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "../redux/userRedux";
 
 const Container = styled.div`
@@ -26,23 +26,27 @@ const Left = styled.div`
   align-items: center;
 `;
 
-const Language = styled.span`
-  font-size: 14px;
-  cursor: pointer;
-  ${mobile({ display: "none" })};
-`;
-
-const SearchContainer = styled.div`
+const SearchContainer = styled.form`
   border: 0.5px solid lightgray;
   display: flex;
   align-items: center;
-  margin-left: 25px;
   padding: 5px;
+  ${mobile({ marginLeft: "10px" })};
 `;
 
 const Input = styled.input`
   border: none;
+  outline: none;
   ${mobile({ width: "50px" })};
+`;
+
+const SearchButton = styled.button`
+  display: flex;
+  border: none;
+  padding: 0;
+  background: none;
+  color: gray;
+  cursor: pointer;
 `;
 
 const Center = styled.div`
@@ -50,8 +54,12 @@ const Center = styled.div`
   text-align: center;
 `;
 
-const Logo = styled.h1`
+const Logo = styled(Link)`
+  display: inline-block;
+  font-size: 2em;
   font-weight: bold;
+  color: inherit;
+  text-decoration: none;
   ${mobile({ fontSize: "24px" })};
 `;
 
@@ -83,6 +91,18 @@ const Navbar = () => {
   const quantity = useSelector((state) => state.cart.quantity);
   const user = useSelector((state) => state.user.currentUser);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // On the results page the box keeps what was searched for.
+  const [search, setSearch] = useState(() =>
+    location.pathname === "/products" ? new URLSearchParams(location.search).get("search") || "" : ""
+  );
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const words = search.trim();
+    navigate(words ? `/products?search=${encodeURIComponent(words)}` : "/products");
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -92,14 +112,21 @@ const Navbar = () => {
     <Container>
       <Wrapper>
         <Left>
-          <Language>EN</Language>
-          <SearchContainer>
-            <Input placeholder="Search" />
-            <Search style={{ color: "gray", fontSize: 16 }} />
+          <SearchContainer role="search" onSubmit={handleSearch}>
+            <Input
+              type="search"
+              placeholder="Search"
+              aria-label="Search products"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <SearchButton type="submit" aria-label="Search">
+              <Search style={{ fontSize: 16 }} />
+            </SearchButton>
           </SearchContainer>
         </Left>
         <Center>
-          <Logo>DAWN.</Logo>
+          <Logo to="/">DAWN.</Logo>
         </Center>
         <Right>
           {!user && (

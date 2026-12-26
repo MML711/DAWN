@@ -138,8 +138,8 @@ const Register = () => {
             required
           />
           <Agreement>
-            By creating an account, I consent to the processing of my personal
-            data in accordance with the <b>PRIVACY POLICY</b>
+            DAWN is a demo shop: a made-up name and an address like you@example.com
+            work fine. Your details are only used to sign you in here.
           </Agreement>
           {error && (
             <p role="alert" style={{ color: "red", width: "100%", margin: "0 0 15px" }}>
