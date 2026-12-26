@@ -35,6 +35,7 @@ const Product = () => {
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState({});
   const [pStats, setPStats] = useState([]);
+  const [filePreview, setFilePreview] = useState(null);
 
   useEffect(() => {
     setProduct(null);
@@ -47,6 +48,14 @@ const Product = () => {
       })
       .catch((err) => setLoadError(errorMessage(err)));
   }, [productId]);
+
+  // A preview of the chosen file, freed when it changes or the page closes.
+  useEffect(() => {
+    if (!file) return setFilePreview(null);
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   // This product's sales in each of the last 6 months, oldest first.
   useEffect(() => {
@@ -107,7 +116,7 @@ const Product = () => {
   }
   if (!product || !form) return <div className={styles.product}>Loading…</div>;
 
-  const preview = file ? URL.createObjectURL(file) : form.img;
+  const preview = filePreview || form.img;
 
   return (
     <div className={styles.product}>
