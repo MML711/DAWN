@@ -32,23 +32,18 @@ const Top = styled.div`
   padding: 20px;
 `;
 
-const TopButton = styled.button`
+// Looks like a button; it links back to the shop.
+const TopButton = styled(Link)`
   padding: 10px;
   font-weight: 600;
-  cursor: pointer;
-  border: ${(props) => props.type === "filled" && "none"};
-  background-color: ${(props) =>
-    props.type === "filled" ? "black" : "transparent"};
-  color: ${(props) => props.type === "filled" && "white"};
+  border: 2px solid black;
+  color: black;
+  text-decoration: none;
 `;
 
-const TopTexts = styled.div`
-  ${mobile({ display: "none" })};
-`;
 const TopText = styled.span`
-  text-decoration: underline;
-  cursor: pointer;
   margin: 0px 10px;
+  ${mobile({ display: "none" })};
 `;
 
 const Bottom = styled.div`
@@ -84,8 +79,6 @@ const Details = styled.div`
 `;
 
 const ProductName = styled.span``;
-
-const ProductId = styled.span``;
 
 const ProductColor = styled.div`
   width: 20px;
@@ -204,7 +197,7 @@ const Note = styled.p`
   font-size: 13px;
 `;
 
-const money = (amount) => `$ ${amount.toFixed(2)}`;
+const money = (amount) => `$${amount.toFixed(2)}`;
 
 const Cart = () => {
   const cart = useSelector((state) => state.cart);
@@ -254,14 +247,8 @@ const Cart = () => {
       <Wrapper>
         <Title>YOUR BAG</Title>
         <Top>
-          <Link to="/">
-            <TopButton>CONTINUE SHOPPING</TopButton>
-          </Link>
-          <TopTexts>
-            <TopText>{`Shopping Bag (${quantity})`}</TopText>
-            <TopText>Your Wishlist (0)</TopText>
-          </TopTexts>
-          {/* <TopButton type="filled">CHECKOUT NOW</TopButton> */}
+          <TopButton to="/">CONTINUE SHOPPING</TopButton>
+          <TopText>{quantity === 1 ? "1 item" : `${quantity} items`} in your bag</TopText>
         </Top>
         <Bottom>
           <Info>
@@ -278,9 +265,6 @@ const Cart = () => {
                     <ProductName>
                       <b>Product:</b> {product.title}
                     </ProductName>
-                    <ProductId>
-                      <b>ID:</b> {product._id}
-                    </ProductId>
                     {product.color && (
                       <ProductColor color={product.color} title={product.color} />
                     )}
@@ -335,12 +319,8 @@ const Cart = () => {
               <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
             <SummaryItem>
-              <SummaryItemText>Estimated Shipping</SummaryItemText>
-              <SummaryItemPrice>$ 5.90</SummaryItemPrice>
-            </SummaryItem>
-            <SummaryItem>
-              <SummaryItemText>Shipping Discount</SummaryItemText>
-              <SummaryItemPrice>$ -5.90</SummaryItemPrice>
+              <SummaryItemText>Shipping</SummaryItemText>
+              <SummaryItemPrice>Free</SummaryItemPrice>
             </SummaryItem>
             <SummaryItem type="total">
               <SummaryItemText>Total</SummaryItemText>

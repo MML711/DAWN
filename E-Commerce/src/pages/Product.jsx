@@ -217,7 +217,7 @@ const Product = () => {
         <InfoContainer>
           <Title>{product.title}</Title>
           <Desc>{product.desc}</Desc>
-          <Price>$ {product.price}</Price>
+          <Price>${Number(product.price).toFixed(2)}</Price>
           <FilterContainer>
             {product.color?.length > 0 && (
               <Filter>

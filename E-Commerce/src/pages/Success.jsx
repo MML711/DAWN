@@ -56,7 +56,7 @@ const Action = styled(Link)`
   text-decoration: none;
 `;
 
-const money = (amount) => `$ ${Number(amount).toFixed(2)}`;
+const money = (amount) => `$${Number(amount).toFixed(2)}`;
 
 const formatAddress = (address = {}) =>
   [
