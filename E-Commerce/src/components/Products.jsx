@@ -3,64 +3,56 @@ import Product from "./Product";
 import { publicRequest } from "../requestMethods";
 import { useState, useEffect } from "react";
 
-const Container = styled.div`
+const Grid = styled.div`
   padding: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 30px 20px;
 `;
 
-const Products = ({ cat, filters, sort }) => {
-  const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
+const Heading = styled.h2`
+  margin: 20px 20px 0px;
+  font-size: 28px;
+`;
+
+export const Message = styled.p`
+  padding: 20px;
+  color: #555;
+`;
+
+export const newestFirst = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+
+export const ProductGrid = ({ products }) => (
+  <Grid>
+    {products.map((item) => (
+      <Product item={item} key={item._id} />
+    ))}
+  </Grid>
+);
+
+// The home page's newest products.
+const Products = () => {
+  const [products, setProducts] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    const getProducts = async () => {
-      try {
-        const res = await publicRequest.get("/products", {
-          params: cat ? { category: cat } : {},
-        });
-        setProducts(res.data);
-      } catch (err) {}
+    let active = true;
+    publicRequest
+      .get("/products")
+      .then((res) => active && setProducts([...res.data].sort(newestFirst).slice(0, 8)))
+      .catch(() => active && setLoadError(true));
+    return () => {
+      active = false;
     };
-    getProducts();
-  }, [cat]);
-
-  useEffect(() => {
-    cat &&
-      setFilteredProducts(
-        products.filter((item) =>
-          Object.entries(filters).every(([key, value]) =>
-            item[key].includes(value)
-          )
-        )
-      );
-  }, [products, cat, filters]);
-
-  useEffect(() => {
-    if (sort === "newest") {
-      setFilteredProducts((prev) =>
-        [...prev].sort((a, b) => a.createdAt - b.createdAt)
-      );
-    } else if (sort === "asc") {
-      setFilteredProducts((prev) =>
-        [...prev].sort((a, b) => a.price - b.price)
-      );
-    } else {
-      setFilteredProducts((prev) =>
-        [...prev].sort((a, b) => b.price - a.price)
-      );
-    }
-  }, [sort]);
+  }, []);
 
   return (
-    <Container>
-      {cat
-        ? filteredProducts.map((item) => <Product item={item} key={item._id} />)
-        : products
-            .slice(0, 8)
-            .map((item) => <Product item={item} key={item._id} />)}
-    </Container>
+    <section>
+      <Heading>New arrivals</Heading>
+      {loadError && <Message role="alert">The products could not be loaded. Please try again later.</Message>}
+      {products && products.length === 0 && <Message>No products yet.</Message>}
+      {products && <ProductGrid products={products} />}
+    </section>
   );
 };
 
