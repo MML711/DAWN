@@ -7,6 +7,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
+  YAxis,
 } from "recharts";
 
 const Chart = ({ title, data, dataKey, grid }) => {
@@ -20,6 +21,7 @@ const Chart = ({ title, data, dataKey, grid }) => {
       <ResponsiveContainer width="100%" aspect={4 / 1} debounce={50}>
         <LineChart data={data}>
           <XAxis dataKey="name" stroke="#5550bd" />
+          <YAxis stroke="#5550bd" allowDecimals={false} width={48} />
           <Line type="monotone" dataKey={dataKey} stroke="#5550bd" />
           <Tooltip />
           {grid && <CartesianGrid stroke="#e0dfdf" strokeDasharray="5 5" />}

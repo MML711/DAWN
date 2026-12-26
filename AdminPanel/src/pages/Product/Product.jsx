@@ -48,18 +48,18 @@ const Product = () => {
       .catch((err) => setLoadError(errorMessage(err)));
   }, [productId]);
 
-  // Income per month from the orders that include this product.
+  // This product's sales in each of the last 6 months, oldest first.
   useEffect(() => {
+    let active = true;
     userRequest
-      .get("orders/income", { params: { pid: productId } })
-      .then((res) =>
-        setPStats(
-          [...res.data]
-            .sort((a, b) => a._id - b._id)
-            .map((item) => ({ name: MONTHS[item._id - 1], Sales: item.total }))
-        )
-      )
-      .catch(() => setPStats([]));
+      .get("orders/income", { params: { pid: productId, months: 6 } })
+      .then((res) => {
+        if (active) setPStats(res.data.map((item) => ({ name: MONTHS[item.month - 1], Sales: item.total })));
+      })
+      .catch(() => active && setPStats([]));
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
   const handleChange = (e) => {
@@ -119,7 +119,7 @@ const Product = () => {
       </div>
       <div className={styles.productTop}>
         <div className={styles.productTopLeft}>
-          <Chart data={pStats} dataKey="Sales" title="Sales Performance" />
+          <Chart data={pStats} dataKey="Sales" title="Sales, last 6 months ($)" />
         </div>
         <div className={styles.productTopRight}>
           <div className={styles.productInfoTop}>

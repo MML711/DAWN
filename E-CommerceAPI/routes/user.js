@@ -6,6 +6,7 @@ const {
 const { sendError } = require("../middleware/errors");
 const User = require("../models/User");
 const { hashPassword } = require("../passwords");
+const { monthly, monthCount, MONTHS_MESSAGE } = require("../monthly");
 
 // Fields anyone may change on their own account. isAdmin is not one of them.
 const EDITABLE_FIELDS = ["firstname", "lastname", "username", "email", "password", "img"];
@@ -84,29 +85,17 @@ router.get("/", verifyTokenAndAdmin, async (req, res) => {
 });
 
 //GET USER STATS
+// New accounts per month: [{ year, month, total }] for this month and the
+// ones before it (?months=, default 12), oldest first.
 router.get("/stats", verifyTokenAndAdmin, async (req, res) => {
-    const date = new Date();
-    const lastYear = new Date(date.setFullYear(date.getFullYear() - 1));
-
-    try {
-      const data = await User.aggregate([
-        { $match: { createdAt: { $gte: lastYear } } },
-        {
-          $project: {
-            month: { $month: "$createdAt" },
-          },
-        },
-        {
-          $group: {
-            _id: "$month",
-            total: { $sum: 1 },
-          },
-        },
-      ]);
-      res.status(200).json(data)
-    } catch (err) {
-      sendError(res, err);
-    }
-  });
+  const count = monthCount(req.query.months, 12);
+  if (!count) return res.status(400).json({ message: MONTHS_MESSAGE });
+  try {
+    const data = await monthly(User, { count, sums: { total: { $sum: 1 } } });
+    res.status(200).json(data);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
 
 module.exports = router;
