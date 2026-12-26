@@ -59,6 +59,10 @@ const Info = styled.div`
 const Product = styled.div`
   display: flex;
   justify-content: space-between;
+  padding: 15px 0;
+  & + & {
+    border-top: 1px solid #eee;
+  }
   ${mobile({ flexDirection: "column" })};
 `;
 
@@ -67,8 +71,12 @@ const ProductDetail = styled.div`
   display: flex;
 `;
 
+// One size for every photo, so every line is as tall as the next.
 const Image = styled.img`
-  width: 200px;
+  width: 160px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  flex-shrink: 0;
 `;
 
 const Details = styled.div`
@@ -80,12 +88,18 @@ const Details = styled.div`
 
 const ProductName = styled.span``;
 
-const ProductColor = styled.div`
+const ProductColor = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const Swatch = styled.span`
   width: 20px;
   height: 20px;
   border: 1px solid #ccc;
   border-radius: 50%;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
 `;
 
 const ProductSize = styled.span``;
@@ -266,7 +280,11 @@ const Cart = () => {
                       <b>Product:</b> {product.title}
                     </ProductName>
                     {product.color && (
-                      <ProductColor color={product.color} title={product.color} />
+                      <ProductColor>
+                        <b>Color:</b>
+                        <Swatch $color={product.color} aria-hidden="true" />
+                        {product.color}
+                      </ProductColor>
                     )}
                     {product.size && (
                       <ProductSize>
@@ -279,17 +297,6 @@ const Cart = () => {
                   <ProductAmountContainer>
                     <IconButton
                       type="button"
-                      aria-label={`One more ${product.title}`}
-                      disabled={product.quantity >= MAX_QUANTITY}
-                      onClick={() =>
-                        dispatch(changeQuantity({ index, quantity: product.quantity + 1 }))
-                      }
-                    >
-                      <Add />
-                    </IconButton>
-                    <ProductAmount>{product.quantity}</ProductAmount>
-                    <IconButton
-                      type="button"
                       aria-label={`One less ${product.title}`}
                       disabled={product.quantity <= 1}
                       onClick={() =>
@@ -297,6 +304,17 @@ const Cart = () => {
                       }
                     >
                       <Remove />
+                    </IconButton>
+                    <ProductAmount>{product.quantity}</ProductAmount>
+                    <IconButton
+                      type="button"
+                      aria-label={`One more ${product.title}`}
+                      disabled={product.quantity >= MAX_QUANTITY}
+                      onClick={() =>
+                        dispatch(changeQuantity({ index, quantity: product.quantity + 1 }))
+                      }
+                    >
+                      <Add />
                     </IconButton>
                   </ProductAmountContainer>
                   <ProductPrice>{money(product.price * product.quantity)}</ProductPrice>
