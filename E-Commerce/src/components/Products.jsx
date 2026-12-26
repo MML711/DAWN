@@ -2,12 +2,14 @@ import styled from "styled-components";
 import Product from "./Product";
 import { publicRequest } from "../requestMethods";
 import { useState, useEffect } from "react";
+import { mobile } from "../responsive";
 
 const Grid = styled.div`
   padding: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 30px 20px;
+  ${mobile({ gridTemplateColumns: "repeat(2, 1fr)", gap: "20px 10px", padding: "10px" })};
 `;
 
 const Heading = styled.h2`
