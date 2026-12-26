@@ -115,8 +115,8 @@ const ProductList = () => {
 
   return (
     <Container>
-      <Navbar />
       <Announcement />
+      <Navbar />
       <Title>{title}</Title>
       <FilterContainer>
         <Filter>

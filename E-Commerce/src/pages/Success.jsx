@@ -183,8 +183,8 @@ const Success = () => {
 
   return (
     <>
-      <Navbar />
       <Announcement />
+      <Navbar />
       <Wrapper>{content}</Wrapper>
       <Footer />
     </>

@@ -194,8 +194,8 @@ const Product = () => {
   if (loadError) {
     return (
       <Container>
-        <Navbar />
         <Announcement />
+        <Navbar />
         <Wrapper>
           <p role="alert">
             This product could not be found. <Link to="/">Back to the shop</Link>
@@ -208,8 +208,8 @@ const Product = () => {
 
   return (
     <Container>
-      <Navbar />
       <Announcement />
+      <Navbar />
       <Wrapper>
         <ImgContainer>
           <Image src={product.img} />
