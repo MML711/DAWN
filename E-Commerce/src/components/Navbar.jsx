@@ -6,6 +6,7 @@ import { mobile } from "../responsive";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "../redux/userRedux";
+import SunMark from "./SunMark";
 
 const Container = styled.div`
   height: 60px;
@@ -55,12 +56,23 @@ const Center = styled.div`
 `;
 
 const Logo = styled(Link)`
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22em;
   font-size: 2em;
   font-weight: bold;
   color: inherit;
   text-decoration: none;
   ${mobile({ fontSize: "24px" })};
+`;
+
+// As tall as the capitals (0.7em in Urbanist), in the shipping bar's teal.
+// Phones have no room for it beside the search box and the buttons.
+const Mark = styled(SunMark)`
+  height: 0.7em;
+  width: 1.08em;
+  color: teal;
+  ${mobile({ display: "none" })};
 `;
 
 const Right = styled.div`
@@ -126,7 +138,10 @@ const Navbar = () => {
           </SearchContainer>
         </Left>
         <Center>
-          <Logo to="/">DAWN.</Logo>
+          <Logo to="/">
+            <Mark />
+            DAWN.
+          </Logo>
         </Center>
         <Right>
           {!user && (
