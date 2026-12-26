@@ -38,32 +38,30 @@
   margin-right: 10px;
 }
 
-.widgetLargeButton {
-  padding: 5px 7px;
-  border: none;
-  border-radius: 10px;
+.widgetLargeEmpty {
+  color: gray;
 }
 
-.widgetLargeButtonapproved {
+.widgetLargeStatusapproved,
+.widgetLargeStatusdeclined,
+.widgetLargeStatuspending {
+  display: inline-block;
   padding: 5px 7px;
-  border: none;
   border-radius: 10px;
+  text-transform: capitalize;
+}
+
+.widgetLargeStatusapproved {
   background-color: #e5faf2;
   color: #3bb077;
 }
 
-.widgetLargeButtondeclined {
-  padding: 5px 7px;
-  border: none;
-  border-radius: 10px;
+.widgetLargeStatusdeclined {
   background-color: #fff0f1;
   color: #d95087;
 }
 
-.widgetLargeButtonpending {
-  padding: 5px 7px;
-  border: none;
-  border-radius: 10px;
+.widgetLargeStatuspending {
   background-color: #ebf1fe;
   color: #2a7ade;
 }

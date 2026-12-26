@@ -5,6 +5,7 @@ const {
 } = require("../middleware/verify");
 const { sendError } = require("../middleware/errors");
 const Order = require("../models/Order");
+const User = require("../models/User");
 const { monthly, monthCount, MONTHS_MESSAGE } = require("../monthly");
 
 //CREATE
@@ -66,10 +67,18 @@ router.get("/find/:userId", verifyTokenAndAuthorization, async (req, res) => {
 });
 
 //GET ALL
+// Newest first. ?new=true: only the latest 5, each with its customer's
+// username and name (null if the account is gone), for the dashboard.
 router.get("/", verifyTokenAndAdmin, async (req, res) => {
   try {
-    const orders = await Order.find();
-    res.status(200).json(orders);
+    if (!req.query.new) {
+      return res.status(200).json(await Order.find().sort({ createdAt: -1 }));
+    }
+    const orders = await Order.find().sort({ createdAt: -1 }).limit(5).lean();
+    const userIds = orders.map((order) => order.userId).filter((id) => /^[a-f\d]{24}$/i.test(id));
+    const users = await User.find({ _id: { $in: userIds } }).select("username firstname lastname").lean();
+    const byId = new Map(users.map((user) => [String(user._id), user]));
+    res.status(200).json(orders.map((order) => ({ ...order, customer: byId.get(order.userId) || null })));
   } catch (err) {
     sendError(res, err);
   }
