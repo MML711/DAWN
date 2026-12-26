@@ -101,6 +101,7 @@ const UserList = () => {
         columns={columns}
         getRowId={(row) => row._id}
         pageSize={8}
+        autoHeight
       />
     </div>
   );
