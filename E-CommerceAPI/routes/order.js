@@ -1,6 +1,5 @@
 const router = require("express").Router();
 const {
-  verifyToken,
   verifyTokenAndAuthorization,
   verifyTokenAndAdmin,
 } = require("../middleware/verify");
@@ -8,11 +7,12 @@ const { sendError } = require("../middleware/errors");
 const Order = require("../models/Order");
 
 //CREATE
-router.post("/", verifyToken, async (req, res) => {
-  // The order belongs to whoever is signed in, whatever the body says, and
-  // starts as pending: customers cannot set their own order's status.
+// Orders from the store are saved by checkout, once Stripe confirms the
+// payment (payments.js). This is for an admin entering one by hand, for the
+// customer named in the body; it starts as pending like any other.
+router.post("/", verifyTokenAndAdmin, async (req, res) => {
   const newOrder = new Order({
-    userId: req.user.id,
+    userId: req.body.userId,
     products: req.body.products,
     amount: req.body.amount,
     address: req.body.address,

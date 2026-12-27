@@ -78,12 +78,17 @@ const Login = () => {
   const { isFetching, error } = useSelector((state) => state.user);
 
   const navigate = useNavigate();
-  const justRegistered = useLocation().state?.registered;
+  // registered: just created an account. from / reason: sent here by a page
+  // that needs signing in (the cart, at checkout), to go back to afterwards.
+  const { registered, from, reason } = useLocation().state || {};
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (await login(dispatch, { username: username.trim(), password })) {
-      navigate("/");
+      // Only a path in this store: no "//host" and no backslashes, which
+      // browsers can read as another site.
+      const isLocalPath = typeof from === "string" && /^\/(?![/\\])[^\\]*$/.test(from);
+      navigate(isLocalPath ? from : "/");
     }
   };
 
@@ -101,7 +106,8 @@ const Login = () => {
       </Link>
       <Wrapper>
         <Title>SIGN IN</Title>
-        {justRegistered && <p role="status">Account created. Please sign in.</p>}
+        {registered && <p role="status">Account created. Please sign in.</p>}
+        {reason && !registered && <p role="status">{reason}</p>}
         <Form onSubmit={handleSubmit}>
           <Input
             name="username"

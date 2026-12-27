@@ -8,7 +8,7 @@ const userRoute = require("./routes/user");
 const productRoute = require("./routes/product");
 const orderRoute = require("./routes/order");
 const cartRoute = require("./routes/cart");
-const stripeRoute = require("./routes/stripe");
+const checkout = require("./routes/checkout");
 const cors = require("cors");
 const { notFound, errorHandler } = require("./middleware/errors");
 
@@ -37,13 +37,24 @@ if (clientUrls.length === 0) {
   console.warn("CLIENT_URLS is not set: browsers will not be able to call the API.");
 }
 app.use(cors({ origin: clientUrls, methods: ["GET", "POST", "PUT", "DELETE"] }));
+
+if (!process.env.STRIPE_KEY || !checkout.storeUrl) {
+  console.warn("STRIPE_KEY or STORE_URL is not set: checkout is turned off.");
+} else if (!process.env.STRIPE_WEBHOOK_SECRET) {
+  console.warn(
+    "STRIPE_WEBHOOK_SECRET is not set: an order is saved only when the customer returns to the store after paying."
+  );
+}
+// Before express.json(): Stripe's signature covers the body exactly as sent.
+app.post("/api/checkout/webhook", express.raw({ type: "application/json" }), checkout.webhook);
+
 app.use(express.json());
 app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
 app.use("/api/products", productRoute);
 app.use("/api/carts", cartRoute);
 app.use("/api/orders", orderRoute);
-app.use("/api/checkout", stripeRoute);
+app.use("/api/checkout", checkout.router);
 app.use("/api", notFound);
 app.use(errorHandler);
 

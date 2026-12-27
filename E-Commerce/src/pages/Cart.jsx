@@ -1,16 +1,17 @@
-import { Add, Remove } from "@material-ui/icons";
+import { Add, DeleteOutline, Remove } from "@material-ui/icons";
 import styled from "styled-components";
 import Announcement from "../components/Announcement";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { mobile } from "../responsive";
-import { useSelector } from "react-redux";
-import StripeCheckout from "react-stripe-checkout";
-import { useState, useEffect } from "react";
-import { userRequest } from "../requestMethods";
+import { useDispatch, useSelector } from "react-redux";
+import { changeQuantity, MAX_QUANTITY, removeProduct } from "../redux/cartRedux";
+import { useEffect, useState } from "react";
+import { errorMessage, userRequest } from "../requestMethods";
 import { Link, useNavigate } from "react-router-dom";
 
-const KEY = process.env.REACT_APP_STRIPE;
+// Shows the Stripe test card under the checkout button (see .env.example).
+const TEST_MODE = process.env.REACT_APP_PAYMENTS_TEST_MODE === "true";
 
 const Container = styled.div``;
 
@@ -89,6 +90,7 @@ const ProductId = styled.span``;
 const ProductColor = styled.div`
   width: 20px;
   height: 20px;
+  border: 1px solid #ccc;
   border-radius: 50%;
   background-color: ${(props) => props.color};
 `;
@@ -115,6 +117,31 @@ const ProductAmount = styled.div`
   ${mobile({ margin: "5px 15px" })};
 `;
 
+const IconButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  &:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+  }
+`;
+
+const RemoveButton = styled(IconButton)`
+  margin-top: 15px;
+  color: #777;
+  font-size: 14px;
+`;
+
+const Empty = styled.p`
+  padding: 20px;
+`;
+
 const ProductPrice = styled.div`
   font-size: 30px;
   font-weight: 200;
@@ -132,7 +159,8 @@ const Summary = styled.div`
   border: 0.5px solid lightgray;
   border-radius: 10px;
   padding: 20px;
-  height: 50vh;
+  min-height: 50vh;
+  align-self: flex-start;
 `;
 
 const SummaryTitle = styled.h1`
@@ -160,33 +188,62 @@ const Button = styled.button`
   &:hover {
     cursor: pointer;
   }
+  &:disabled {
+    background-color: #777;
+    cursor: not-allowed;
+  }
 `;
+
+const CheckoutError = styled.p`
+  color: #b00020;
+`;
+
+const Note = styled.p`
+  margin-top: 15px;
+  color: #555;
+  font-size: 13px;
+`;
+
+const money = (amount) => `$ ${amount.toFixed(2)}`;
 
 const Cart = () => {
   const cart = useSelector((state) => state.cart);
-  const [stripeToken, setStripeToken] = useState(null);
+  const dispatch = useDispatch();
+  const signedIn = useSelector((state) => !!state.user.currentUser);
+  const [checkout, setCheckout] = useState({});
   const navigate = useNavigate();
 
-  const onToken = (token) => {
-    setStripeToken(token);
+  // The API prices the cart from the database and answers with the address
+  // of Stripe's payment page. Stripe sends the customer back to /success.
+  const handleCheckout = async () => {
+    if (!signedIn) {
+      return navigate("/login", {
+        state: { from: "/cart", reason: "Please sign in to check out." },
+      });
+    }
+    setCheckout({ starting: true });
+    try {
+      const res = await userRequest.post("checkout/session", {
+        items: cart.products.map(({ _id, quantity, color, size }) => ({
+          productId: _id,
+          quantity,
+          color,
+          size,
+        })),
+      });
+      window.location.assign(res.data.url);
+    } catch (err) {
+      setCheckout({ error: errorMessage(err) });
+    }
   };
 
+  // Back from Stripe's page, browsers may restore this page as it was left,
+  // button still saying it is on its way to payment.
   useEffect(() => {
-    const makeRequest = async () => {
-      try {
-        const res = await userRequest.post("checkout/payment", {
-          tokenId: stripeToken.id,
-          amount: 500,
-        });
-        navigate("/success", {
-          stripeData: res.data,
-          products: cart,
-        });
-      } catch {}
-    };
-
-    stripeToken && makeRequest();
-  }, [stripeToken, cart, navigate]);
+    const reset = (e) => e.persisted && setCheckout({});
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const quantity = useSelector((state) => state.cart.quantity);
 
@@ -208,10 +265,15 @@ const Cart = () => {
         </Top>
         <Bottom>
           <Info>
-            {cart.products.map((product) => (
-              <Product key={product._id}>
+            {cart.products.length === 0 && (
+              <Empty>
+                Your bag is empty. <Link to="/">Continue shopping</Link>
+              </Empty>
+            )}
+            {cart.products.map((product, index) => (
+              <Product key={`${product._id}-${product.color}-${product.size}`}>
                 <ProductDetail>
-                  <Image src={product.img} />
+                  <Image src={product.img} alt="" />
                   <Details>
                     <ProductName>
                       <b>Product:</b> {product.title}
@@ -219,21 +281,48 @@ const Cart = () => {
                     <ProductId>
                       <b>ID:</b> {product._id}
                     </ProductId>
-                    <ProductColor color={product.color} />
-                    <ProductSize>
-                      <b>Size:</b> {product.size}
-                    </ProductSize>
+                    {product.color && (
+                      <ProductColor color={product.color} title={product.color} />
+                    )}
+                    {product.size && (
+                      <ProductSize>
+                        <b>Size:</b> {product.size}
+                      </ProductSize>
+                    )}
                   </Details>
                 </ProductDetail>
                 <PriceDetail>
                   <ProductAmountContainer>
-                    <Add />
+                    <IconButton
+                      type="button"
+                      aria-label={`One more ${product.title}`}
+                      disabled={product.quantity >= MAX_QUANTITY}
+                      onClick={() =>
+                        dispatch(changeQuantity({ index, quantity: product.quantity + 1 }))
+                      }
+                    >
+                      <Add />
+                    </IconButton>
                     <ProductAmount>{product.quantity}</ProductAmount>
-                    <Remove />
+                    <IconButton
+                      type="button"
+                      aria-label={`One less ${product.title}`}
+                      disabled={product.quantity <= 1}
+                      onClick={() =>
+                        dispatch(changeQuantity({ index, quantity: product.quantity - 1 }))
+                      }
+                    >
+                      <Remove />
+                    </IconButton>
                   </ProductAmountContainer>
-                  <ProductPrice>
-                    $ {product.price * product.quantity}
-                  </ProductPrice>
+                  <ProductPrice>{money(product.price * product.quantity)}</ProductPrice>
+                  <RemoveButton
+                    type="button"
+                    aria-label={`Remove ${product.title}`}
+                    onClick={() => dispatch(removeProduct(index))}
+                  >
+                    <DeleteOutline fontSize="small" /> Remove
+                  </RemoveButton>
                 </PriceDetail>
               </Product>
             ))}
@@ -243,7 +332,7 @@ const Cart = () => {
             <SummaryTitle>ORDER SUMMARY</SummaryTitle>
             <SummaryItem>
               <SummaryItemText>Subtotal</SummaryItemText>
-              <SummaryItemPrice>$ {cart.total}</SummaryItemPrice>
+              <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
             <SummaryItem>
               <SummaryItemText>Estimated Shipping</SummaryItemText>
@@ -255,20 +344,22 @@ const Cart = () => {
             </SummaryItem>
             <SummaryItem type="total">
               <SummaryItemText>Total</SummaryItemText>
-              <SummaryItemPrice>$ {cart.total}</SummaryItemPrice>
+              <SummaryItemPrice>{money(cart.total)}</SummaryItemPrice>
             </SummaryItem>
-            <StripeCheckout
-              name="Dawn Shop"
-              image="https://cdn.shopify.com/s/files/1/0090/9236/6436/articles/Shopify_Dawn_Theme.png?v=1626628461"
-              billingAddress
-              shippingAddress
-              description={`Your total is $${cart.total}`}
-              amount={cart.total * 100}
-              token={onToken}
-              stripeKey={KEY}
+            <Button
+              type="button"
+              onClick={handleCheckout}
+              disabled={cart.products.length === 0 || checkout.starting}
             >
-              <Button>CHECKOUT NOW</Button>
-            </StripeCheckout>
+              {checkout.starting ? "TAKING YOU TO PAYMENT…" : "CHECKOUT NOW"}
+            </Button>
+            {checkout.error && <CheckoutError role="alert">{checkout.error}</CheckoutError>}
+            {TEST_MODE && (
+              <Note>
+                Payments run in Stripe test mode: pay with card 4242 4242 4242 4242,
+                any future date and any CVC. No money is taken.
+              </Note>
+            )}
           </Summary>
         </Bottom>
       </Wrapper>

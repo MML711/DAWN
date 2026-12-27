@@ -9,7 +9,8 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router";
 import { publicRequest } from "../requestMethods";
 import { useDispatch } from "react-redux";
-import { addProduct } from "../redux/cartRedux";
+import { Link } from "react-router-dom";
+import { addProduct, MAX_QUANTITY } from "../redux/cartRedux";
 
 const Container = styled.div``;
 
@@ -67,13 +68,17 @@ const FilterTitle = styled.span`
   font-weight: 200;
 `;
 
-const FilterColor = styled.div`
+const FilterColor = styled.button`
   width: 20px;
   height: 20px;
+  padding: 0;
+  border: 1px solid #ccc;
   border-radius: 50%;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   margin: 0px 5px;
   cursor: pointer;
+  outline: ${(props) => (props.$selected ? "2px solid teal" : "none")};
+  outline-offset: 2px;
 `;
 
 const FilterSize = styled.select`
@@ -103,6 +108,22 @@ const AmountContainer = styled.div`
   }
 `;
 
+const AmountButton = styled.button`
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  &:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+  }
+`;
+
+const Added = styled.p`
+  margin-top: 20px;
+`;
+
 const Amount = styled.span`
   width: 30px;
   height: 30px;
@@ -123,6 +144,12 @@ const Button = styled.button`
   &:hover {
     background-color: #f8f4f4;
   }
+  &:disabled {
+    border-color: #ccc;
+    color: gray;
+    background-color: white;
+    cursor: not-allowed;
+  }
 `;
 
 const Product = () => {
@@ -132,6 +159,8 @@ const Product = () => {
   const [quantity, setQuantity] = useState(1);
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
+  const [added, setAdded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -139,8 +168,11 @@ const Product = () => {
       try {
         const res = await publicRequest.get("/products/find/" + id);
         setProduct(res.data);
+        // Start on the first color and size, as the page shows them chosen.
+        setColor(res.data.color?.[0] || "");
+        setSize(res.data.size?.[0] || "");
       } catch (err) {
-        console.log(err);
+        setLoadError(true);
       }
     };
     getProduct();
@@ -150,13 +182,30 @@ const Product = () => {
     if (type === "dec") {
       quantity > 1 && setQuantity(quantity - 1);
     } else {
-      setQuantity(quantity + 1);
+      quantity < MAX_QUANTITY && setQuantity(quantity + 1);
     }
+    setAdded(false);
   };
 
   const handleClick = () => {
     dispatch(addProduct({ ...product, quantity, color, size }));
+    setAdded(true);
   };
+
+  if (loadError) {
+    return (
+      <Container>
+        <Navbar />
+        <Announcement />
+        <Wrapper>
+          <p role="alert">
+            This product could not be found. <Link to="/">Back to the shop</Link>
+          </p>
+        </Wrapper>
+        <Footer />
+      </Container>
+    );
+  }
 
   return (
     <Container>
@@ -171,37 +220,73 @@ const Product = () => {
           <Desc>{product.desc}</Desc>
           <Price>$ {product.price}</Price>
           <FilterContainer>
-            <Filter>
-              <FilterTitle>Color</FilterTitle>
-              {product.color ? (
-                product.color.map((c) => (
-                  <FilterColor color={c} key={c} onClick={() => setColor(c)} />
-                ))
-              ) : (
-                <FilterColor color="black" />
-              )}
-            </Filter>
-            <Filter>
-              <FilterTitle>Size</FilterTitle>
-              <FilterSize onChange={(e) => setSize(e.target.value)}>
-                {product.size ? (
-                  product.size.map((s) => (
+            {product.color?.length > 0 && (
+              <Filter>
+                <FilterTitle>Color</FilterTitle>
+                {product.color.map((c) => (
+                  <FilterColor
+                    type="button"
+                    $color={c}
+                    $selected={c === color}
+                    key={c}
+                    title={c}
+                    aria-label={`Color ${c}`}
+                    aria-pressed={c === color}
+                    onClick={() => {
+                      setColor(c);
+                      setAdded(false);
+                    }}
+                  />
+                ))}
+              </Filter>
+            )}
+            {product.size?.length > 0 && (
+              <Filter>
+                <FilterTitle as="label" htmlFor="size">Size</FilterTitle>
+                <FilterSize
+                  id="size"
+                  value={size}
+                  onChange={(e) => {
+                    setSize(e.target.value);
+                    setAdded(false);
+                  }}
+                >
+                  {product.size.map((s) => (
                     <FilterSizeOption key={s}>{s}</FilterSizeOption>
-                  ))
-                ) : (
-                  <FilterSizeOption>M</FilterSizeOption>
-                )}
-              </FilterSize>
-            </Filter>
+                  ))}
+                </FilterSize>
+              </Filter>
+            )}
           </FilterContainer>
           <AddContainer>
             <AmountContainer>
-              <Remove onClick={() => handleQuantity("dec")} />
-              <Amount>{quantity}</Amount>
-              <Add onClick={() => handleQuantity("inc")} />
+              <AmountButton
+                type="button"
+                aria-label="One less"
+                disabled={quantity <= 1}
+                onClick={() => handleQuantity("dec")}
+              >
+                <Remove />
+              </AmountButton>
+              <Amount aria-label="Quantity">{quantity}</Amount>
+              <AmountButton
+                type="button"
+                aria-label="One more"
+                disabled={quantity >= MAX_QUANTITY}
+                onClick={() => handleQuantity("inc")}
+              >
+                <Add />
+              </AmountButton>
             </AmountContainer>
-            <Button onClick={handleClick}>ADD TO CART</Button>
+            <Button onClick={handleClick} disabled={!product._id || !product.inStock}>
+              {product._id && !product.inStock ? "OUT OF STOCK" : "ADD TO CART"}
+            </Button>
           </AddContainer>
+          {added && (
+            <Added role="status">
+              Added to your bag. <Link to="/cart">View your bag</Link>
+            </Added>
+          )}
         </InfoContainer>
       </Wrapper>
       <Newsletter />
