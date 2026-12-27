@@ -1,54 +1,96 @@
-import React from "react";
+import React, { useState } from "react";
 import styles from "./newUser.module.css";
+import { useNavigate } from "react-router-dom";
+import { errorMessage, userRequest } from "../../requestMethods";
 
 const NewUser = () => {
+  const [inputs, setInputs] = useState({
+    firstname: "",
+    lastname: "",
+    username: "",
+    email: "",
+    password: "",
+    isAdmin: "false",
+  });
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
+
+  const handleChange = (e) => {
+    setInputs((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setError(null);
+  };
+
+  // Accounts are created the way the store creates them; only an admin can
+  // then make one an admin, so that is a second request.
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    const { isAdmin, ...account } = inputs;
+    let created;
+    try {
+      const res = await userRequest.post("/auth/register", {
+        ...account,
+        firstname: account.firstname.trim(),
+        lastname: account.lastname.trim(),
+        username: account.username.trim(),
+        email: account.email.trim(),
+      });
+      created = res.data;
+    } catch (err) {
+      setSaving(false);
+      return setError(errorMessage(err));
+    }
+    if (isAdmin === "true") {
+      try {
+        await userRequest.put(`/users/${created._id}`, { isAdmin: true });
+      } catch (err) {
+        setSaving(false);
+        return setError(
+          `The account was created, but not as an admin: ${errorMessage(err)} You can change its role on the Users page.`
+        );
+      }
+    }
+    navigate("/users");
+  };
+
   return (
     <div className={styles.newUser}>
       <h1 className={styles.newUserTitle}>New User</h1>
-      <form className={styles.newUserForm}>
+      <form className={styles.newUserForm} onSubmit={handleSubmit}>
         <div className={styles.newUserItem}>
-          <label>Username</label>
-          <input type="text" placeholder="john" />
+          <label htmlFor="firstname">First name</label>
+          <input id="firstname" name="firstname" type="text" placeholder="Jane" value={inputs.firstname} onChange={handleChange} required />
         </div>
         <div className={styles.newUserItem}>
-          <label>Full Name</label>
-          <input type="text" placeholder="John Smith" />
+          <label htmlFor="lastname">Last name</label>
+          <input id="lastname" name="lastname" type="text" placeholder="Smith" value={inputs.lastname} onChange={handleChange} required />
         </div>
         <div className={styles.newUserItem}>
-          <label>Email</label>
-          <input type="email" placeholder="john@gmail.com" />
+          <label htmlFor="username">Username</label>
+          <input id="username" name="username" type="text" autoComplete="off" placeholder="jane" value={inputs.username} onChange={handleChange} required />
         </div>
         <div className={styles.newUserItem}>
-          <label>Password</label>
-          <input type="password" placeholder="password" />
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="jane@example.com" value={inputs.email} onChange={handleChange} required />
         </div>
         <div className={styles.newUserItem}>
-          <label>Phone</label>
-          <input type="text" placeholder="+44 123 456 78" />
+          <label htmlFor="password">Password</label>
+          <input id="password" name="password" type="password" autoComplete="new-password" value={inputs.password} onChange={handleChange} required />
         </div>
         <div className={styles.newUserItem}>
-          <label>Address</label>
-          <input type="text" placeholder="London | UK" />
-        </div>
-        <div className={styles.newUserItem}>
-          <label>Gender</label>
-          <div className={styles.newUserGender}>
-            <input type="radio" name="gender" id="male" value="male" />
-            <label for="male">Male</label>
-            <input type="radio" name="gender" id="female" value="female" />
-            <label for="female">Female</label>
-            <input type="radio" name="gender" id="other" value="other" />
-            <label for="other">Other</label>
-          </div>
-        </div>
-        <div className={styles.newUserItem}>
-          <label>Active</label>
-          <select className={styles.newUserSelect} name="active" id="active">
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
+          <label htmlFor="isAdmin">Role</label>
+          <select id="isAdmin" name="isAdmin" className={styles.newUserSelect} value={inputs.isAdmin} onChange={handleChange}>
+            <option value="false">Customer</option>
+            <option value="true">Admin</option>
           </select>
         </div>
-        <button className={styles.newUserButton}>Create</button>
+        <div className={styles.newUserActions}>
+          {error && <p role="alert" className={styles.newUserError}>{error}</p>}
+          <button type="submit" className={styles.newUserButton} disabled={saving}>
+            {saving ? "Creating…" : "Create"}
+          </button>
+        </div>
       </form>
     </div>
   );

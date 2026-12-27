@@ -13,7 +13,11 @@ const Chart = ({ title, data, dataKey, grid }) => {
   return (
     <div className={styles.chart}>
       <h3 className={styles.chartTitle}>{title}</h3>
-      <ResponsiveContainer width="100%" aspect={4 / 1}>
+      {/* debounce: resize in a later frame. Resizing straight away inside the
+          browser's ResizeObserver callback can loop (the chart's height
+          follows its width, which a scrollbar changes), and the dev server
+          shows that as a full-screen error. */}
+      <ResponsiveContainer width="100%" aspect={4 / 1} debounce={50}>
         <LineChart data={data}>
           <XAxis dataKey="name" stroke="#5550bd" />
           <Line type="monotone" dataKey={dataKey} stroke="#5550bd" />

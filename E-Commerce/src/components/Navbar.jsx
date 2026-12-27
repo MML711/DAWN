@@ -3,8 +3,9 @@ import { Search, ShoppingCartOutlined } from "@material-ui/icons";
 import React from "react";
 import styled from "styled-components";
 import { mobile } from "../responsive";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import { logout } from "../redux/userRedux";
 
 const Container = styled.div`
   height: 60px;
@@ -81,10 +82,10 @@ const Button = styled.button`
 const Navbar = () => {
   const quantity = useSelector((state) => state.cart.quantity);
   const user = useSelector((state) => state.user.currentUser);
+  const dispatch = useDispatch();
 
-  const handleLogout = (e) => {
-    localStorage.removeItem("persist:root");
-    window.location.reload(true)
+  const handleLogout = () => {
+    dispatch(logout());
   };
 
   return (
@@ -118,7 +119,7 @@ const Navbar = () => {
           )}
           <Link to="/cart">
             <MenuItem>
-              <Badge badgeContent={quantity} color="primary">
+              <Badge badgeContent={quantity} color="primary" overlap="rectangular">
                 <ShoppingCartOutlined />
               </Badge>
             </MenuItem>

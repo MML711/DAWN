@@ -14,8 +14,10 @@ const ProductList = () => {
     getProducts(dispatch);
   }, [dispatch]);
 
-  const handleDelete = (id) => {
-    deleteProduct(dispatch, id);
+  const handleDelete = async (product) => {
+    if (!window.confirm(`Delete "${product.title}"? This cannot be undone.`)) return;
+    const failure = await deleteProduct(dispatch, product._id);
+    if (failure) window.alert(`Could not delete "${product.title}": ${failure}`);
   };
 
   const columns = [
@@ -53,10 +55,15 @@ const ProductList = () => {
             <Link to={"/product/" + params.row._id}>
               <button className={styles.productListEdit}>Edit</button>
             </Link>
-            <DeleteOutline
+            <button
+              type="button"
               className={styles.productListDelete}
-              onClick={() => handleDelete(params.row._id)}
-            />
+              aria-label={`Delete ${params.row.title}`}
+              title="Delete"
+              onClick={() => handleDelete(params.row)}
+            >
+              <DeleteOutline />
+            </button>
           </Fragment>
         );
       },

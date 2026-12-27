@@ -1,80 +1,101 @@
-import React, { Fragment, useState } from "react";
+import React, { Fragment, useEffect, useState } from "react";
 import styles from "./userList.module.css";
 import { DataGrid } from "@material-ui/data-grid";
 import { DeleteOutline } from "@material-ui/icons";
-import { userRows } from "../../dummyData";
 import { Link } from "react-router-dom";
-import { useEffect } from "react";
-import { userRequest } from "../../requestMethods";
+import { useSelector } from "react-redux";
+import { errorMessage, userRequest } from "../../requestMethods";
+import Avatar from "../../components/avatar/Avatar";
 
 const UserList = () => {
-  const [data, setData] = useState(userRows);
+  const [users, setUsers] = useState([]);
+  const [loadError, setLoadError] = useState(null);
+  const myId = useSelector((state) => state.user.currentUser?._id);
 
   useEffect(() => {
-    const getAllUser = async () => {
-      try {
-        const res = await userRequest.get("users");
-        setData(res.data);
-      } catch (err) {}
-    };
-    getAllUser();
+    userRequest
+      .get("/users")
+      .then((res) => setUsers(res.data))
+      .catch((err) => setLoadError(errorMessage(err)));
   }, []);
- 
-  const handleDelete = (id) => {
-    setData(data.filter((item) => item.id !== id));
+
+  const handleDelete = async (user) => {
+    if (!window.confirm(`Delete the account "${user.username}"? This cannot be undone.`)) return;
+    try {
+      await userRequest.delete(`/users/${user._id}`);
+      setUsers((prev) => prev.filter((item) => item._id !== user._id));
+    } catch (err) {
+      window.alert(`Could not delete "${user.username}": ${errorMessage(err)}`);
+    }
   };
 
   const columns = [
-    { field: "id", headerName: "ID", width: 90 },
     {
-      field: "user",
+      field: "username",
       headerName: "User",
       width: 200,
-      renderCell: (params) => {
-        return (
-          <div className={styles.userListUser}>
-            <img
-              className={styles.userListImg}
-              src={params.row.avatar || "https://images.pexels.com/photos/1152994/pexels-photo-1152994.jpeg?auto=compress&cs=tinysrgb&dpr=2&w=500"}
-              alt=""
-            />
-            {params.row.username}
-          </div>
-        );
-      },
+      renderCell: (params) => (
+        <div className={styles.userListUser}>
+          <Avatar user={params.row} className={styles.userListImg} />
+          {params.row.username}
+        </div>
+      ),
     },
-    { field: "email", headerName: "Email", width: 200 },
-    { field: "status", headerName: "Status", width: 120 },
-    { field: "transaction", headerName: "Transaction Volume", width: 160 },
+    {
+      field: "name",
+      headerName: "Name",
+      width: 180,
+      valueGetter: (params) => `${params.row.firstname} ${params.row.lastname}`,
+    },
+    { field: "email", headerName: "Email", width: 230 },
+    {
+      field: "isAdmin",
+      headerName: "Role",
+      width: 110,
+      valueGetter: (params) => (params.row.isAdmin ? "Admin" : "Customer"),
+    },
+    {
+      field: "createdAt",
+      headerName: "Joined",
+      width: 130,
+      valueGetter: (params) => new Date(params.row.createdAt).toLocaleDateString(),
+    },
     {
       field: "action",
       headerName: "Action",
       width: 150,
-      renderCell: (params) => {
-        return (
-          <Fragment>
-            <Link to={"/user/" + params.row.id}>
-              <button className={styles.userListButton}>Edit</button>
-            </Link>
-            <DeleteOutline
+      sortable: false,
+      renderCell: (params) => (
+        <Fragment>
+          <Link to={"/user/" + params.row._id}>
+            <button className={styles.userListButton}>Edit</button>
+          </Link>
+          {/* Deleting your own account here would sign you out for good. */}
+          {params.row._id !== myId && (
+            <button
+              type="button"
               className={styles.userListDelete}
-              onClick={() => handleDelete(params.row.id)}
-            />
-          </Fragment>
-        );
-      },
+              aria-label={`Delete ${params.row.username}`}
+              title="Delete"
+              onClick={() => handleDelete(params.row)}
+            >
+              <DeleteOutline />
+            </button>
+          )}
+        </Fragment>
+      ),
     },
   ];
 
   return (
     <div className={styles.userList}>
+      {loadError && <p role="alert">{loadError}</p>}
       <DataGrid
-        rows={data}
+        rows={users}
         disableSelectionOnClick
         columns={columns}
-        getRowId ={(row) => row._id}
+        getRowId={(row) => row._id}
         pageSize={8}
-        checkboxSelection
       />
     </div>
   );

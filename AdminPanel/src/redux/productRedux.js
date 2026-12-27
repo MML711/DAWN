@@ -24,10 +24,7 @@ const productSlice = createSlice({
     },
     deleteProductSuccess: (state, action) => {
       state.isFetching = false;
-      state.products.splice(
-        state.products.findIndex((item) => item._id === action.payload),
-        1
-      );
+      state.products = state.products.filter((item) => item._id !== action.payload);
     },
     deleteProductFailure: (state) => {
       state.isFetching = false;
@@ -38,7 +35,8 @@ const productSlice = createSlice({
     },
     updateProductSuccess: (state, action) => {
       state.isFetching = false;
-      state.products[state.products.findIndex((item) => item._id === action.payload.id)] = action.payload.product
+      const index = state.products.findIndex((item) => item._id === action.payload.id);
+      if (index !== -1) state.products[index] = action.payload.product;
     },
     updateProductFailure: (state) => {
       state.isFetching = false;

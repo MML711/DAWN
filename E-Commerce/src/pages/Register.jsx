@@ -66,49 +66,89 @@ const Register = () => {
     password: "",
   });
 
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setInputs((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleClick = (e) => {
+  // Only moves on once the account exists; otherwise the form stays filled
+  // in and shows the API's reason (e.g. "That username is already taken.").
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    register(inputs);
-    navigate("/login");
-  }
+    setSaving(true);
+    const failure = await register(inputs);
+    setSaving(false);
+    if (failure) return setError(failure);
+    navigate("/login", { state: { registered: true } });
+  };
 
   return (
     <Container>
       <Wrapper>
         <Title>CREATE AN ACCOUNT</Title>
-        <Form>
+        <Form onSubmit={handleSubmit}>
           <Input
             placeholder="first name"
+            aria-label="First name"
             name="firstname"
+            autoComplete="given-name"
+            value={inputs.firstname}
             onChange={handleChange}
+            required
           />
           <Input
             placeholder="last name"
+            aria-label="Last name"
             name="lastname"
+            autoComplete="family-name"
+            value={inputs.lastname}
             onChange={handleChange}
+            required
           />
           <Input
             placeholder="username"
+            aria-label="Username"
             name="username"
+            autoComplete="username"
+            value={inputs.username}
             onChange={handleChange}
+            required
           />
-          <Input placeholder="email" name="email" onChange={handleChange} />
+          <Input
+            placeholder="email"
+            aria-label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={inputs.email}
+            onChange={handleChange}
+            required
+          />
           <Input
             placeholder="password"
+            aria-label="Password"
             name="password"
+            type="password"
+            autoComplete="new-password"
+            value={inputs.password}
             onChange={handleChange}
+            required
           />
           <Agreement>
             By creating an account, I consent to the processing of my personal
             data in accordance with the <b>PRIVACY POLICY</b>
           </Agreement>
-          <Button onClick={handleClick}>CREATE</Button>
+          {error && (
+            <p role="alert" style={{ color: "red", width: "100%", margin: "0 0 15px" }}>
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={saving}>
+            {saving ? "CREATING…" : "CREATE"}
+          </Button>
           <Link
             to="/login"
             style={{ fontSize: "14px", cursor: "pointer", marginLeft: "70px" }}

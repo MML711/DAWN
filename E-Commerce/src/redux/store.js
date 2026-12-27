@@ -13,18 +13,24 @@ import {
 } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 
-const persistConfig = {
-  key: "root",
+// Kept between visits: the signed-in user and the cart. A sign-in in
+// progress or an old error must not be, or a reload mid-sign-in leaves the
+// button disabled for good.
+const userPersistConfig = {
+  key: "user",
   version: 1,
   storage,
+  whitelist: ["currentUser"],
 };
+const cartPersistConfig = { key: "cart", version: 1, storage };
 
-const rootReducer = combineReducers({ user: userReducer, cart: cartReducer });
-
-const persistedReducer = persistReducer(persistConfig, rootReducer);
+const rootReducer = combineReducers({
+  user: persistReducer(userPersistConfig, userReducer),
+  cart: persistReducer(cartPersistConfig, cartReducer),
+});
 
 export const store = configureStore({
-  reducer: persistedReducer,
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {

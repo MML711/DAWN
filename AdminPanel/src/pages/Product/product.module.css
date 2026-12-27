@@ -81,6 +81,7 @@
 .productFormLeft {
   display: flex;
   flex-direction: column;
+  width: 55%;
 }
 
 .productFormLeft > label {
