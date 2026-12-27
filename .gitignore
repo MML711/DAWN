@@ -1,0 +1,16 @@
+# Private working notes (plan, checklists). Not part of the project.
+/notes/
+
+# Dependencies and build output, in every app
+node_modules/
+build/
+
+# Local settings. Each app has a .env.example to copy.
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db

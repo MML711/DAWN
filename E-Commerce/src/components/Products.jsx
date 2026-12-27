@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import Product from "./Product";
-import axios from "axios";
+import { publicRequest } from "../requestMethods";
 import { useState, useEffect } from "react";
 
 const Container = styled.div`
@@ -17,11 +17,9 @@ const Products = ({ cat, filters, sort }) => {
   useEffect(() => {
     const getProducts = async () => {
       try {
-        const res = await axios.get(
-          cat
-            ? `https://dawn-api.onrender.com/api/products?category=${cat}`
-            : "https://dawn-api.onrender.com/api/products"
-        );
+        const res = await publicRequest.get("/products", {
+          params: cat ? { category: cat } : {},
+        });
         setProducts(res.data);
       } catch (err) {}
     };
