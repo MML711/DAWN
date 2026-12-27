@@ -26,19 +26,21 @@ const Info = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  /* Keeps the white title readable on light photos. */
+  background-color: rgba(0, 0, 0, 0.25);
 `;
 
 const Title = styled.h1`
   color: white;
+  text-align: center;
   margin-bottom: 20px;
 `;
 
-const Button = styled.button`
-  border: none;
+// Looks like a button; the whole tile is the link.
+const Button = styled.span`
   padding: 10px;
   background-color: white;
   color: gray;
-  cursor: pointer;
   font-weight: 600;
 `;
 
@@ -46,7 +48,7 @@ const CategoryItem = ({ item }) => {
   return (
     <Container>
       <Link to={`/products/${item.cat}`}>
-        <Image src={item.img}></Image>
+        <Image src={item.img} alt="" />
         <Info>
           <Title>{item.title}</Title>
           <Button>SHOP NOW</Button>

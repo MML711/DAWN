@@ -1,21 +1,31 @@
 import React from "react";
 import styles from "./topbar.module.css";
-import { NotificationsNone, Language, Settings } from "@material-ui/icons";
-import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../redux/userRedux";
+import Avatar from "../avatar/Avatar";
 
 const Topbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.currentUser);
+  const name = [user?.firstname, user?.lastname].filter(Boolean).join(" ") || user?.username;
+
   return (
-    <div className={styles.topbar}>
+    <header className={styles.topbar}>
       <div className={styles.topbarWrapper}>
-        <div className="topLeft">
-          <span className={styles.logo}>Admin Panel</span>
-        </div>
+        <Link to="/" className={styles.logo}>
+          DAWN Admin
+        </Link>
         <div className={styles.topRight}>
+          {user && (
+            <Link to={`/user/${user._id}`} className={styles.topUser} title="Your account">
+              <Avatar user={user} size={36} />
+              <span className={styles.topUserName}>{name}</span>
+            </Link>
+          )}
           <button
+            type="button"
             className={styles.logoutButton}
             onClick={() => {
               dispatch(logout());
@@ -24,25 +34,9 @@ const Topbar = () => {
           >
             Logout
           </button>
-          <div className={styles.topbarIconContainer}>
-            <NotificationsNone />
-            <span className={styles.topIconBadge}>2</span>
-          </div>
-          <div className={styles.topbarIconContainer}>
-            <Language />
-            <span className={styles.topIconBadge}>2</span>
-          </div>
-          <div className={styles.topbarIconContainer}>
-            <Settings />
-          </div>
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/thumb/a/a9/Jake_Sully.jpg/200px-Jake_Sully.jpg"
-            alt=""
-            className={styles.topAvatar}
-          />
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

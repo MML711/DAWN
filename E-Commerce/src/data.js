@@ -1,31 +1,37 @@
+// Photos from Pexels (pexels.com/license), also used by the demo products
+// (E-CommerceAPI/db/seed.js). cat: the category the slide links to.
 export const sliderItems = [
   {
     id: 1,
-    img: "https://kmd-assets.imgix.net/catalog/product/b/0/b0481_o8c_kmd_logo_mens_hoodie_v2_green_m_a.jpg?auto=compress%2Cformat&amp%3Bfit=crop&amp%3Bq=50&fit=cover&ar=100%3A100&ixlib=react-9.5.1-beta.1",
-    title: "SUMMER SALE",
-    desc: "DON'T COMPROMISE ON STYLE! GET FLAT 30% OFF FOR NEW ARRIVALS.",
+    img: "https://images.pexels.com/photos/4663319/pexels-photo-4663319.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    title: "NEW SEASON",
+    desc: "LIGHT LAYERS AND EASY SHAPES, READY FOR EVERY DAY.",
     bg: "f5fafd",
+    cat: "bottom",
   },
   {
     id: 2,
-    img: "https://i.ibb.co/DG69bQ4/2.png",
+    img: "https://images.pexels.com/photos/5424909/pexels-photo-5424909.jpeg?auto=compress&cs=tinysrgb&w=1000",
     title: "AUTUMN COLLECTION",
-    desc: "DON'T COMPROMISE ON STYLE! GET FLAT 30% OFF FOR NEW ARRIVALS.",
+    desc: "CLASSIC COATS AND JACKETS, MADE TO LAST.",
     bg: "fcf1ed",
+    cat: "jacket",
   },
   {
     id: 3,
-    img: "https://i.ibb.co/cXFnLLV/3.png",
+    img: "https://images.pexels.com/photos/11541395/pexels-photo-11541395.jpeg?auto=compress&cs=tinysrgb&w=1000",
     title: "LOUNGEWEAR LOVE",
-    desc: "DON'T COMPROMISE ON STYLE! GET FLAT 30% OFF FOR NEW ARRIVALS.",
+    desc: "SOFT KNITS FOR SLOW MORNINGS AND COSY EVENINGS.",
     bg: "fbf0f4",
+    cat: "top",
   },
 ];
 
+// Photos from Pexels. cat: the category name the products use.
 export const categories = [
   {
     id: 1,
-    img: "https://d3o2e4jr3mxnm3.cloudfront.net/Rocket-Vintage-Chill-Cap_66374_1_lg.png",
+    img: "https://images.pexels.com/photos/35685415/pexels-photo-35685415.jpeg?auto=compress&cs=tinysrgb&w=1000",
     title: "ACCESSORIES",
     cat: "accessories",
   },
@@ -37,13 +43,13 @@ export const categories = [
   },
   {
     id: 3,
-    img: "https://cdn.shopify.com/s/files/1/0516/1179/5648/products/Luca-Faloni_Cortina-Chinos_Camel_4359_R_1024x1024@2x.jpg?v=1652112989",
+    img: "https://images.pexels.com/photos/17135748/pexels-photo-17135748.jpeg?auto=compress&cs=tinysrgb&w=1000",
     title: "BOTTOM WEAR",
     cat: "bottom",
   },
   {
     id: 4,
-    img: "https://www.apetogentleman.com/wp-content/uploads/2021/09/what-shoes-with-jeans-1.jpg",
+    img: "https://images.pexels.com/photos/26712437/pexels-photo-26712437.jpeg?auto=compress&cs=tinysrgb&w=1000",
     title: "SHOES",
     cat: "shoes",
   },

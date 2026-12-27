@@ -35,6 +35,7 @@ const Product = () => {
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState({});
   const [pStats, setPStats] = useState([]);
+  const [filePreview, setFilePreview] = useState(null);
 
   useEffect(() => {
     setProduct(null);
@@ -48,18 +49,26 @@ const Product = () => {
       .catch((err) => setLoadError(errorMessage(err)));
   }, [productId]);
 
-  // Income per month from the orders that include this product.
+  // A preview of the chosen file, freed when it changes or the page closes.
   useEffect(() => {
+    if (!file) return setFilePreview(null);
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  // This product's sales in each of the last 6 months, oldest first.
+  useEffect(() => {
+    let active = true;
     userRequest
-      .get("orders/income", { params: { pid: productId } })
-      .then((res) =>
-        setPStats(
-          [...res.data]
-            .sort((a, b) => a._id - b._id)
-            .map((item) => ({ name: MONTHS[item._id - 1], Sales: item.total }))
-        )
-      )
-      .catch(() => setPStats([]));
+      .get("orders/income", { params: { pid: productId, months: 6 } })
+      .then((res) => {
+        if (active) setPStats(res.data.map((item) => ({ name: MONTHS[item.month - 1], Sales: item.total })));
+      })
+      .catch(() => active && setPStats([]));
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
   const handleChange = (e) => {
@@ -107,7 +116,7 @@ const Product = () => {
   }
   if (!product || !form) return <div className={styles.product}>Loading…</div>;
 
-  const preview = file ? URL.createObjectURL(file) : form.img;
+  const preview = filePreview || form.img;
 
   return (
     <div className={styles.product}>
@@ -119,7 +128,7 @@ const Product = () => {
       </div>
       <div className={styles.productTop}>
         <div className={styles.productTopLeft}>
-          <Chart data={pStats} dataKey="Sales" title="Sales Performance" />
+          <Chart data={pStats} dataKey="Sales" title="Sales, last 6 months ($)" aspect={5 / 2} />
         </div>
         <div className={styles.productTopRight}>
           <div className={styles.productInfoTop}>
@@ -128,15 +137,15 @@ const Product = () => {
           </div>
           <div className={styles.productInfoBottom}>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>id:</span>
+              <span className={styles.productInfoKey}>ID</span>
               <span className={styles.productInfoValue}>{product._id}</span>
             </div>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>price:</span>
-              <span className={styles.productInfoValue}>${product.price}</span>
+              <span className={styles.productInfoKey}>Price</span>
+              <span className={styles.productInfoValue}>${Number(product.price).toFixed(2)}</span>
             </div>
             <div className={styles.productInfoItem}>
-              <span className={styles.productInfoKey}>in stock:</span>
+              <span className={styles.productInfoKey}>In stock</span>
               <span className={styles.productInfoValue}>
                 {product.inStock ? "Yes" : "No"}
               </span>

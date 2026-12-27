@@ -1,44 +1,43 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import styles from "./widgetSmall.module.css";
 import { Visibility } from "@material-ui/icons";
+import { format } from "timeago.js";
 import { userRequest } from "../../requestMethods";
+import Avatar from "../avatar/Avatar";
 
 const WidgetSmall = () => {
   const [users, setUsers] = useState([]);
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const res = await userRequest.get("users/?new=true");
-        setUsers(res.data);
-      } catch (err) {}
+    let active = true;
+    // The 5 newest accounts.
+    userRequest
+      .get("users", { params: { new: true } })
+      .then((res) => active && setUsers(res.data))
+      .catch(() => {});
+    return () => {
+      active = false;
     };
-    getUser();
   }, []);
 
   return (
     <div className={styles.widgetSmall}>
-      <span className={styles.widgetSmallTitle}>New Joining Members</span>
+      <span className={styles.widgetSmallTitle}>New members</span>
       <ul className={styles.widgetSmallList}>
         {users.map((user) => (
           <li className={styles.widgetSmallListItem} key={user._id}>
-            <img
-              src={
-                user.img ||
-                "https://crowd-literature.eu/wp-content/uploads/2015/01/no-avatar.gif"
-              }
-              alt=""
-              className={styles.widgetSmallImg}
-            />
+            <Avatar user={user} size={40} />
             <div className={styles.widgetSmallUser}>
               <span className={styles.widgetSmallUsername}>
-                {user.username}
+                {[user.firstname, user.lastname].filter(Boolean).join(" ") || user.username}
               </span>
+              <span className={styles.widgetSmallUserTitle}>Joined {format(user.createdAt)}</span>
             </div>
-            <button className={styles.widgetSmallButton}>
+            <Link to={`/user/${user._id}`} className={styles.widgetSmallButton} aria-label={`View ${user.username}`}>
               <Visibility className={styles.widgetSmallIcon} />
-              Display
-            </button>
+              View
+            </Link>
           </li>
         ))}
       </ul>

@@ -3,7 +3,6 @@ import styled from "styled-components";
 import Announcement from "../components/Announcement";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
-import Newsletter from "../components/Newsletter";
 import { mobile } from "../responsive";
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router";
@@ -195,8 +194,8 @@ const Product = () => {
   if (loadError) {
     return (
       <Container>
-        <Navbar />
         <Announcement />
+        <Navbar />
         <Wrapper>
           <p role="alert">
             This product could not be found. <Link to="/">Back to the shop</Link>
@@ -209,8 +208,8 @@ const Product = () => {
 
   return (
     <Container>
-      <Navbar />
       <Announcement />
+      <Navbar />
       <Wrapper>
         <ImgContainer>
           <Image src={product.img} />
@@ -218,7 +217,7 @@ const Product = () => {
         <InfoContainer>
           <Title>{product.title}</Title>
           <Desc>{product.desc}</Desc>
-          <Price>$ {product.price}</Price>
+          <Price>${Number(product.price).toFixed(2)}</Price>
           <FilterContainer>
             {product.color?.length > 0 && (
               <Filter>
@@ -289,7 +288,6 @@ const Product = () => {
           )}
         </InfoContainer>
       </Wrapper>
-      <Newsletter />
       <Footer />
     </Container>
   );

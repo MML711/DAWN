@@ -5,6 +5,8 @@ const {
 } = require("../middleware/verify");
 const { sendError } = require("../middleware/errors");
 const Order = require("../models/Order");
+const User = require("../models/User");
+const { monthly, monthCount, MONTHS_MESSAGE } = require("../monthly");
 
 //CREATE
 // Orders from the store are saved by checkout, once Stripe confirms the
@@ -65,46 +67,55 @@ router.get("/find/:userId", verifyTokenAndAuthorization, async (req, res) => {
 });
 
 //GET ALL
+// Newest first. ?new=true: only the latest 5, each with its customer's
+// username and name (null if the account is gone), for the dashboard.
 router.get("/", verifyTokenAndAdmin, async (req, res) => {
   try {
-    const orders = await Order.find();
-    res.status(200).json(orders);
+    if (!req.query.new) {
+      return res.status(200).json(await Order.find().sort({ createdAt: -1 }));
+    }
+    const orders = await Order.find().sort({ createdAt: -1 }).limit(5).lean();
+    const userIds = orders.map((order) => order.userId).filter((id) => /^[a-f\d]{24}$/i.test(id));
+    const users = await User.find({ _id: { $in: userIds } }).select("username firstname lastname").lean();
+    const byId = new Map(users.map((user) => [String(user._id), user]));
+    res.status(200).json(orders.map((order) => ({ ...order, customer: byId.get(order.userId) || null })));
   } catch (err) {
     sendError(res, err);
   }
 });
 
 // GET MONTHLY INCOME
+// [{ year, month, total, orders }] for this month and the ones before it
+// (?months=, default 2), oldest first. Declined orders don't count. With
+// ?pid=, only the orders with that product, and only its lines' total.
 router.get("/income", verifyTokenAndAdmin, async (req, res) => {
-  const productId = req.query.pid;
-  const date = new Date();
-  const lastMonth = new Date(date.setMonth(date.getMonth() - 1));
-  const previousMonth = new Date(new Date().setMonth(lastMonth.getMonth() - 1));
+  const count = monthCount(req.query.months, 2);
+  if (!count) return res.status(400).json({ message: MONTHS_MESSAGE });
+  const productId = req.query.pid === undefined ? null : String(req.query.pid);
+  const lineTotal = { $multiply: ["$$line.price", "$$line.quantity"] };
 
   try {
-    const income = await Order.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: previousMonth },
-          ...(productId && {
-            products: { $elemMatch: { productId: String(productId) } },
-          }),
+    const income = await monthly(Order, {
+      count,
+      match: {
+        status: { $ne: "declined" },
+        ...(productId && { products: { $elemMatch: { productId } } }),
+      },
+      addFields: productId && {
+        amount: {
+          $sum: {
+            $map: {
+              input: { $filter: { input: "$products", as: "line", cond: { $eq: ["$$line.productId", productId] } } },
+              as: "line",
+              in: lineTotal,
+            },
+          },
         },
       },
-      {
-        $project: {
-          month: { $month: "$createdAt" },
-          sales: "$amount",
-        },
-      },
-      {
-        $group: {
-          _id: "$month",
-          total: { $sum: "$sales" },
-        },
-      },
-    ]);
-    res.status(200).json(income);
+      sums: { total: { $sum: "$amount" }, orders: { $sum: 1 } },
+    });
+    // Amounts are dollars with cents: round away float sums like 59.970000001.
+    res.status(200).json(income.map((m) => ({ ...m, total: Math.round(m.total * 100) / 100 })));
   } catch (err) {
     sendError(res, err);
   }

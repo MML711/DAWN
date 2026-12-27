@@ -1,90 +1,60 @@
-import {
-  FavoriteBorderOutlined,
-  SearchOutlined,
-  ShoppingCartOutlined,
-} from "@material-ui/icons";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 
-const Info = styled.div`
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  background-color: rgba(0, 0, 0, 0.2);
-  z-index: 3;
+const Card = styled(Link)`
   display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.5s ease;
-  cursor: pointer;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
 `;
 
-const Container = styled.div`
-  flex: 1;
-  margin: 5px;
-  min-width: 280px;
-  height: 350px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+// Every photo fills the same frame, whatever its shape.
+const Frame = styled.div`
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
   background-color: #f5fbfd;
-  position: relative;
-  &: hover ${Info} {
-    opacity: 1;
-  }
-`;
-
-const Circle = styled.div`
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background-color: white;
-  position: absolute;
 `;
 
 const Image = styled.img`
-  height: 75%;
-  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+  ${Card}:hover & {
+    transform: scale(1.05);
+  }
+  ${({ $soldOut }) => $soldOut && "opacity: 0.6;"}
 `;
 
-const Icon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background-color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 10px;
-  transition: all 0.5s ease;
-  &:hover {
-    background-color: #e9f5f5;
-    transform: scale(1.1);
-  }
+const Title = styled.span`
+  margin-top: 10px;
+  font-size: 16px;
+`;
+
+const Price = styled.span`
+  margin-top: 4px;
+  font-weight: 600;
+`;
+
+const SoldOut = styled.span`
+  margin-left: 4px;
+  font-weight: 400;
+  color: #777;
 `;
 
 const Product = ({ item }) => {
+  const soldOut = item.inStock === false;
   return (
-    <Container>
-      <Circle />
-      <Image src={item.img} />
-      <Info>
-        <Icon>
-          <ShoppingCartOutlined />
-        </Icon>
-        <Icon>
-          <Link to={`/product/${item._id}`}>
-            <SearchOutlined />
-          </Link>
-        </Icon>
-        <Icon>
-          <FavoriteBorderOutlined />
-        </Icon>
-      </Info>
-    </Container>
+    <Card to={`/product/${item._id}`}>
+      <Frame>
+        <Image src={item.img} alt={item.title} loading="lazy" $soldOut={soldOut} />
+      </Frame>
+      <Title>{item.title}</Title>
+      <Price>
+        ${Number(item.price).toFixed(2)}
+        {soldOut && <SoldOut> Sold out</SoldOut>}
+      </Price>
+    </Card>
   );
 };
 

@@ -60,13 +60,6 @@ const Button = styled.button`
   }
 `;
 
-const Text = styled.a`
-  margin: 5px 0px;
-  font-size: 12px;
-  text-decoration: underline;
-  cursor: pointer;
-`;
-
 const Error = styled.span`
   color: red;
 `;
@@ -132,8 +125,7 @@ const Login = () => {
             {isFetching ? "SIGNING IN…" : "LOGIN"}
           </Button>
           {error && <Error role="alert">{error}</Error>}
-          <Text>FORGOT YOUR PASSWORD?</Text>
-          <Link to="/register" style={{ fontSize: "12px", cursor: "pointer" }}>
+          <Link to="/register" style={{ fontSize: "12px", marginTop: "10px" }}>
             CREATE A NEW ACCOUNT
           </Link>
         </Form>
