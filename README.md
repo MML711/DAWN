@@ -11,10 +11,7 @@ DAWN is a full-stack online clothing shop built with the MERN stack. Customers b
 
 DAWN is a portfolio project, not a real shop: payments run in Stripe's test mode, so no money is taken and nothing is shipped.
 
-<!--
-  Live demo: add the links here once deployed, for example
-  **Live demo:** store https://your-store.example.com, admin https://your-admin.example.com
--->
+**Live demo:** the [store](https://dawn-store.onrender.com) and the [admin panel](https://dawn-admin.onrender.com). Sign in to the store as `demo-customer` and to the admin panel as `demo-admin`, both with the password `dawn-demo`. To pay, use Stripe's test card `4242 4242 4242 4242` with any future date and any CVC. The API runs on a free plan that sleeps when nobody is using it, so the first page can take about a minute to load.
 
 | Store: home | Store: category |
 | --- | --- |
